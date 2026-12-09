@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -29,14 +31,23 @@ data class ModelPack(
     val minimumRamBytes: Long,
     val maximumContextLength: Int,
     val sha256: String,
+    /** Verified HTTPS direct download URL for models distributed outside store asset packs (e.g. flagship >1.5 GB models). */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val downloadUrl: String? = null,
+    /** Short human-readable license identifier shown in the catalog (e.g. "Apache-2.0", "Gemma"). */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val licenseLabel: String? = null,
 ) {
     init {
         require(modelId.isNotBlank() && displayName.isNotBlank())
         require(fileName.endsWith(".gguf") && !fileName.contains('/') && !fileName.contains('\\'))
-        // A named pack must be real, and at least one platform must deliver this model.
+        // A named pack must be real, and at least one delivery path (store pack or HTTPS download) must be present.
         require(androidAssetPackId == null || androidAssetPackId.isNotBlank())
         require(iosAssetPackId == null || iosAssetPackId.isNotBlank())
-        require(androidAssetPackId != null || iosAssetPackId != null)
+        require(downloadUrl == null || downloadUrl.startsWith("https://"))
+        require(androidAssetPackId != null || iosAssetPackId != null || downloadUrl != null)
         require(sizeBytes > 0 && minimumRamBytes > 0 && maximumContextLength > 0)
         if (!SHA256.matches(sha256)) failMessage(L10nKey.MODEL_SHA_REQUIRED)
     }
@@ -68,9 +79,9 @@ class ModelCatalog(packs: List<ModelPack>) {
     fun byId(modelId: String): ModelPack? = packsById[modelId]
     private val packsById = this.packs.associateBy { it.modelId }
 
-    /** The offers [platform] can actually deliver; packs meant for the other platform are dropped. */
+    /** The offers [platform] can actually deliver via store pack or direct verified HTTPS download. */
     fun forPlatform(platform: ModelPlatform): ModelCatalog =
-        ModelCatalog(packs.filter { it.deliveryIdFor(platform) != null })
+        ModelCatalog(packs.filter { it.deliveryIdFor(platform) != null || it.downloadUrl != null })
 
     companion object {
         // Store shells provide signed pack metadata after configuring their own asset packs.

@@ -1,7 +1,9 @@
 package app.vezuna.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -61,10 +63,12 @@ fun PrimaryButton(
     content: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     val busy = if (loading) vitaText(L10nKey.PLEASE_WAIT) else null
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = { if (!loading) onClick() },
         enabled = enabled,
-        modifier = modifier.heightIn(min = VezunaTokens.RowHeight).semantics { busy?.let { stateDescription = it } },
+        interactionSource = interactionSource,
+        modifier = modifier.pressScale(interactionSource).heightIn(min = VezunaTokens.RowHeight).semantics { busy?.let { stateDescription = it } },
         shape = ButtonShape,
         contentPadding = ButtonPadding,
         colors = ButtonDefaults.buttonColors(
@@ -88,10 +92,12 @@ fun SecondaryButton(
     icon: DrawableResource? = null,
     onCategorySurface: Boolean = false,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = { if (!loading) onClick() },
         enabled = enabled,
-        modifier = modifier.heightIn(min = VezunaTokens.RowHeight),
+        interactionSource = interactionSource,
+        modifier = modifier.pressScale(interactionSource).heightIn(min = VezunaTokens.RowHeight),
         shape = ButtonShape,
         contentPadding = ButtonPadding,
         border = BorderStroke(1.dp, if (enabled && onCategorySurface) VezunaTokens.OnCategory else if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant),

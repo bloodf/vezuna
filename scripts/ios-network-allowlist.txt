@@ -5,3 +5,7 @@
 iosApp/Vezuna/ContentView.swift:UIApplication.shared.open(url)
 # Opens the constant public About-screen links (MoreScreens LinkRow) in the system browser; the URLs are fixed strings and carry no app data.
 iosApp/SharedBridge/ComposeBridge.kt:UIApplication.sharedApplication.openURL(
+# Opt-in BYOK Cloud AI HTTPS transport (Anthropic, OpenAI, or user-configured endpoint) gated by explicit user consent and encrypted local API keys.
+shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:NSMutableURLRequest
+shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:NSURLSession
+shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:NSURLSessionConfiguration

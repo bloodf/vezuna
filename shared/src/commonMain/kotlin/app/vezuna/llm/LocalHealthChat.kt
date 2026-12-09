@@ -14,6 +14,8 @@ import kotlinx.coroutines.withContext
 class LocalHealthChat(
     private val repository: VezunaRepository,
     private val llm: LocalLlm,
+    private val cloudConfig: CloudAiConfigStore? = null,
+    private val cloudLlm: LocalLlm? = null,
     private val language: () -> ContentLanguage = ContentLanguage::device,
 ) {
     /**
@@ -29,8 +31,9 @@ class LocalHealthChat(
         if (question.isBlank()) failMessage(L10nKey.ENTER_QUESTION)
         val profileId = data.profile.profileId
         val prompt = HealthPromptBuilder.build(data, selectedObservationIds, question, language())
+        val activeEngine = if (cloudConfig?.state?.value?.mode == AiBackendMode.CLOUD && cloudLlm != null) cloudLlm else llm
         val text = StringBuilder()
-        llm.generateStream(prompt).collect { chunk ->
+        activeEngine.generateStream(prompt).collect { chunk ->
             text.append(chunk)
             onPartial(text.toString())
         }

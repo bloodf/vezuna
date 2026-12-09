@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import app.vezuna.domain.ChatMessage
 import app.vezuna.domain.ConfirmationStatus
+import app.vezuna.llm.AiBackendMode
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.resolve
 import app.vezuna.localization.vitaText
@@ -48,6 +49,7 @@ import app.vezuna.ui.components.GroupedRows
 import app.vezuna.ui.components.ListRow
 import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.ProgressState
+import app.vezuna.ui.components.PulsingDots
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
 import app.vezuna.platform.currentInstant
@@ -84,8 +86,11 @@ internal fun AssistantChat(ctx: RouteContext) {
         var askJob by remember { mutableStateOf<Job?>(null) }
         var confirmClear by remember { mutableStateOf(false) }
         val confirmed = data.observations.filter { it.confirmation == ConfirmationStatus.CONFIRMED }
-        val unavailable = catalogState.catalog.packs.isEmpty()
-        val canAsk = question.isNotBlank() && readyModelId != null && !state.loading
+        val cloudConfig = controller.cloudAi?.state?.collectAsState()?.value
+        val cloudActive = cloudConfig?.mode == AiBackendMode.CLOUD
+        val cloudReady = cloudConfig?.isReadyForCloud == true
+        val unavailable = catalogState.catalog.packs.isEmpty() && controller.cloudAi == null
+        val canAsk = question.isNotBlank() && ((cloudActive && cloudReady) || (!cloudActive && readyModelId != null)) && !state.loading
         val ask = {
             val submitted = draft.version
             val submittedQuestion = draft.text
@@ -117,11 +122,17 @@ internal fun AssistantChat(ctx: RouteContext) {
                     GroupedRows {
                         ListRow(
                             title = when {
+                                cloudActive && cloudReady -> vitaText(L10nKey.CLOUD_AI_ACTIVE_BADGE, cloudConfig.provider.displayName, cloudConfig.activeModel)
+                                cloudActive -> vitaText(L10nKey.CLOUD_AI_CONFIGURE)
                                 readyModelId != null -> vitaText(L10nKey.MODEL_READY)
                                 catalogState.selectedModelId != null -> vitaText(L10nKey.MODEL_SELECTED_NOT_LOADED)
                                 else -> vitaText(L10nKey.NO_MODEL_LOADED)
                             },
-                            supporting = readyModelId ?: catalogState.selectedModelId ?: vitaText(L10nKey.CHOOSE_LOCAL_MODEL),
+                            supporting = when {
+                                cloudActive && cloudReady -> vitaText(L10nKey.CLOUD_AI_PRIVACY_NOTE, cloudConfig.provider.displayName)
+                                cloudActive -> vitaText(L10nKey.CLOUD_AI_NOT_CONFIGURED)
+                                else -> readyModelId ?: catalogState.selectedModelId ?: vitaText(L10nKey.CHOOSE_LOCAL_MODEL)
+                            },
                             leadingIcon = Res.drawable.ic_chip,
                             onClick = { ctx.navigate(AppScreen.Models) },
                         )
@@ -156,8 +167,14 @@ internal fun AssistantChat(ctx: RouteContext) {
                 }
                 data.chat.forEachIndexed { index, message -> ChatBubble(message, live = index == data.chat.lastIndex && message.role == ChatMessage.Role.ASSISTANT) }
                 state.streamingAnswer?.let { partial ->
-                    if (partial.isEmpty()) ProgressState(vitaText(L10nKey.ON_DEVICE_AI))
-                    else ChatBubble(ChatMessage(data.profile.profileId, "streaming", ChatMessage.Role.ASSISTANT, partial, currentInstant()), live = true)
+                    if (partial.isEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
+                            PulsingDots()
+                            Text(vitaText(L10nKey.ON_DEVICE_AI), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        ChatBubble(ChatMessage(data.profile.profileId, "streaming", ChatMessage.Role.ASSISTANT, partial, currentInstant()), live = true)
+                    }
                     SecondaryButton(vitaText(L10nKey.STOP_GENERATING), { askJob?.cancel() }, icon = Res.drawable.ic_close)
                 }
                 if (data.chat.isNotEmpty()) {
@@ -167,8 +184,10 @@ internal fun AssistantChat(ctx: RouteContext) {
             if (!unavailable) {
                 Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = VezunaTokens.SpaceXs) {
                     Column(Modifier.fillMaxWidth().clearOfNavigationBar().padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
-                        if (readyModelId == null) {
+                        if (!cloudActive && readyModelId == null) {
                             Text(vitaText(L10nKey.CHAT_NEEDS_MODEL), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else if (cloudActive && !cloudReady) {
+                            Text(vitaText(L10nKey.CLOUD_AI_NOT_CONFIGURED), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         OutlinedTextField(
                             value = question,

@@ -1,13 +1,67 @@
 [
   {
+    "modelId": "qwen2.5-0.5b-instruct-q4_k_m",
+    "displayName": "Qwen 2.5 0.5B Instruct (Lite)",
+    "fileName": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "androidAssetPackId": null,
+    "iosAssetPackId": null,
+    "sizeBytes": 491400032,
+    "minimumRamBytes": 3000000000,
+    "maximumContextLength": 4096,
+    "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "downloadUrl": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "licenseLabel": "Apache-2.0"
+  },
+  {
+    "modelId": "gemma-3-1b-it-q4_k_m",
+    "displayName": "Google Gemma 3 1B Instruct (Fast)",
+    "fileName": "gemma-3-1b-it-Q4_K_M.gguf",
+    "androidAssetPackId": null,
+    "iosAssetPackId": null,
+    "sizeBytes": 806058240,
+    "minimumRamBytes": 4000000000,
+    "maximumContextLength": 4096,
+    "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+    "downloadUrl": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/f9c28bcd85737ffc5aef028638d3341d49869c27/gemma-3-1b-it-Q4_K_M.gguf",
+    "licenseLabel": "Gemma"
+  },
+  {
     "modelId": "qwen2.5-1.5b-instruct-q4_k_m",
-    "displayName": "Qwen 2.5 1.5B Instruct (Q4_K_M)",
+    "displayName": "Qwen 2.5 1.5B Instruct (Balanced)",
     "fileName": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "androidAssetPackId": "vezuna_ai",
     "iosAssetPackId": null,
     "sizeBytes": 1117320736,
     "minimumRamBytes": 4000000000,
     "maximumContextLength": 4096,
-    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "downloadUrl": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "licenseLabel": "Apache-2.0"
+  },
+  {
+    "modelId": "gemma-3-4b-it-q4_k_m",
+    "displayName": "Google Gemma 3 4B Instruct (Flagship)",
+    "fileName": "gemma-3-4b-it-Q4_K_M.gguf",
+    "androidAssetPackId": null,
+    "iosAssetPackId": null,
+    "sizeBytes": 2489757856,
+    "minimumRamBytes": 6000000000,
+    "maximumContextLength": 4096,
+    "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
+    "downloadUrl": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/gemma-3-4b-it-Q4_K_M.gguf",
+    "licenseLabel": "Gemma"
+  },
+  {
+    "modelId": "gemma-4-e2b-it-q4_0",
+    "displayName": "Google Gemma 4 E2B Instruct (Flagship)",
+    "fileName": "gemma-4-E2B-it-Q4_0.gguf",
+    "androidAssetPackId": null,
+    "iosAssetPackId": null,
+    "sizeBytes": 2841481184,
+    "minimumRamBytes": 8000000000,
+    "maximumContextLength": 4096,
+    "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+    "downloadUrl": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/2a8538c2e2d4/gemma-4-E2B-it-Q4_0.gguf",
+    "licenseLabel": "Apache-2.0"
   }
 ]

@@ -5,6 +5,7 @@ import app.vezuna.domain.DashboardDose
 import app.vezuna.domain.ProfileData
 import app.vezuna.export.ExportOptions
 import app.vezuna.export.NativePdfExporter
+import app.vezuna.llm.CloudAiConfigStore
 import app.vezuna.llm.InstalledModelManager
 import app.vezuna.llm.LocalHealthChat
 import app.vezuna.llm.ModelPack
@@ -49,6 +50,8 @@ class AppController(
     warn: (String, Throwable) -> Unit = { _, _ -> },
     /** Whether a file for the document vault can be opened on this device: media type and pages. */
     documentFileOpens: suspend (String, List<ByteArray>) -> Boolean = ::storedFileOpens,
+    /** Encrypted BYOK cloud AI settings store (null in previews/tests without a vault). */
+    val cloudAi: CloudAiConfigStore? = null,
 ) {
     private val core = ControllerCore(repository, clock, timeZone, sourceStore)
     val state: StateFlow<AppUiState> = core.mutableState.asStateFlow()

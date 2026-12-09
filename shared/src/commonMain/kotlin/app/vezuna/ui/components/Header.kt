@@ -1,7 +1,9 @@
 package app.vezuna.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import app.vezuna.domain.Profile
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.vitaText
+import app.vezuna.ui.LocalVitaAnimationsEnabled
 import app.vezuna.ui.VezunaTokens
 import app.vezuna.ui.nav.LocalRouteFocus
 import androidx.compose.foundation.focusable
@@ -108,11 +111,17 @@ fun RootHeader(
     ) {
         Box {
             if (illustration != null && decorativeArtShown()) {
-                Image(
-                    painterResource(illustration),
-                    contentDescription = null,
-                    modifier = Modifier.align(Alignment.BottomEnd).width(132.dp).heightIn(max = 104.dp),
-                )
+                if (illustration == Res.drawable.ill_foliage && LocalVitaAnimationsEnabled.current) {
+                    AnimatedFoliage(
+                        modifier = Modifier.align(Alignment.BottomEnd).width(132.dp).aspectRatio(320f / 240f).heightIn(max = 104.dp),
+                    )
+                } else {
+                    Image(
+                        painterResource(illustration),
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.BottomEnd).width(132.dp).heightIn(max = 104.dp),
+                    )
+                }
             }
             // The band reaches under the status bar; its content starts below it.
             Column(Modifier.statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = VezunaTokens.Gutter, end = VezunaTokens.SpaceMd, top = VezunaTokens.SpaceSm, bottom = VezunaTokens.SpaceLg)) {
@@ -148,12 +157,14 @@ fun ProfileSwitcher(
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
     val description = vitaText(L10nKey.PROFILE_SWITCH_ACTION, current.displayName)
     Row(
         modifier
+            .pressScale(interactionSource)
             .clip(RoundedCornerShape(VezunaTokens.PillRadius))
             .returnFocusAfter(open)
-            .clickable(role = Role.Button) { open = true }
+            .clickable(interactionSource = interactionSource, indication = androidx.compose.material3.ripple(), role = Role.Button) { open = true }
             .heightIn(min = VezunaTokens.TouchTarget)
             .padding(end = VezunaTokens.SpaceSm)
             .clearAndSetSemantics { contentDescription = description; role = Role.Button },

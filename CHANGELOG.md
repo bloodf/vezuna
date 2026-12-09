@@ -25,6 +25,9 @@ Current state of the working tree (`versionName` 1.0, `versionCode` 1):
 
 ### Changed
 
+- Expanded the on-device AI model catalog (`model-packs.json`) to five SHA-256-verified GGUF packs spanning Qwen 2.5 (`0.5B`, `1.5B`) and Google Gemma (`Gemma 3 1B`, `Gemma 3 4B`, `Gemma 4 E2B`) with verified HTTPS streaming downloads alongside Play Asset Delivery (`vezuna_ai`).
+- Added opt-in BYOK Cloud AI support in Assistant settings for Anthropic (Claude), OpenAI, and custom OpenAI-compatible endpoints (HTTPS or loopback localhost only), with API keys encrypted inside `SecureVault`, explicit consent before any cloud request, and updated privacy policy and `INTERNET` permission.
+- Added living botanical UI polish: per-leaf swaying `AnimatedFoliage` in root headers, directional screen/tab transitions, spring press feedback, floating empty-state art, animated feedback toasts, and pulsing AI streaming indicators (all honoring reduced-motion / `LocalVitaAnimationsEnabled`).
 - Hardened OCR numeric overflow parsing, medication refill integer overflow clamping, analyte conversion/unit-normalization finiteness, and large-value duplicate fingerprinting with edge-case unit test coverage.
 - Configured Android on-device AI model catalog (`model-packs.json`) and Play Asset Delivery pack (`vezuna_ai`) for `Qwen2.5-1.5B-Instruct-Q4_K_M` (Apache-2.0, ~1.12 GB) with Android load admission and `scripts/build-android.sh` model staging defaults.
 - Updated `com.llamatik:core` to `2.6.0`, Gradle wrapper to `9.9.3`, and `androidx.lifecycle:lifecycle-runtime-ktx` to `2.11.1`, with refreshed runtime license inventories and notices.

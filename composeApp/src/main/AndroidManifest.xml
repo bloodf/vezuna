@@ -3,7 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Used solely for opt-in verified GGUF model downloads and opt-in BYOK cloud AI API calls (Anthropic, OpenAI, or user endpoint). No analytics, ads, or publisher server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Exact dose reminders. USE_EXACT_ALARM is reserved for alarm-clock/calendar apps under Play policy, so the

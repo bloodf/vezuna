@@ -10,6 +10,8 @@ import app.vezuna.llm.ModelCatalog
 import app.vezuna.llm.ModelPlatform
 import app.vezuna.llm.AndroidDeviceCapacity
 import app.vezuna.llm.AndroidModelLoadAdmission
+import app.vezuna.llm.CloudAiConfigStore
+import app.vezuna.llm.CloudHealthLlm
 import app.vezuna.llm.PlayAssetPackLoader
 import app.vezuna.llm.llamatikLocalLlm
 import app.vezuna.llm.loadBundledModelCatalog
@@ -27,6 +29,8 @@ class AndroidSessionViewModel(
     private val app: VezunaApplication,
 ) : ViewModel() {
     private val llm = llamatikLocalLlm()
+    private val cloudAiStore = CloudAiConfigStore(app.vault)
+    private val cloudLlm = CloudHealthLlm({ cloudAiStore.state.value })
     private val licenseGate = PlayLvlLicenseGate(app)
     private val modelManager = InstalledModelManager(ModelCatalog.unconfigured(), app.modelFiles, llm, AndroidDeviceCapacity(app), AndroidModelLoadAdmission(app))
 
@@ -34,10 +38,11 @@ class AndroidSessionViewModel(
     val controller = AppController(
         app.repository,
         modelManager,
-        LocalHealthChat(app.repository, llm),
+        LocalHealthChat(app.repository, llm, cloudConfig = cloudAiStore, cloudLlm = cloudLlm),
         backup = BackupService(app.vault),
         sourceStore = VaultSourceFileStore(app.vault),
         warn = { message, error -> Log.w("AndroidSession", "$message (${error::class.java.name})") },
+        cloudAi = cloudAiStore,
     )
 
     init {
@@ -46,7 +51,10 @@ class AndroidSessionViewModel(
         viewModelScope.launch {
             app.vaultState.filter { it is VaultState.Ready }.collect {
                 // Same bundled catalog file as iOS, read off the main thread; only Android-deliverable offers are kept.
-                withContext(Dispatchers.IO) { modelManager.configureCatalog { loadBundledModelCatalog(ModelPlatform.ANDROID) } }
+                withContext(Dispatchers.IO) {
+                    cloudAiStore.load()
+                    modelManager.configureCatalog { loadBundledModelCatalog(ModelPlatform.ANDROID) }
+                }
                 controller.initialize()
             }
         }

@@ -1,6 +1,18 @@
 package app.vezuna.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
@@ -50,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.vitaText
+import app.vezuna.ui.LocalVitaAnimationsEnabled
 import app.vezuna.ui.VezunaTokens
 import app.vezuna.ui.vezuna
 import org.jetbrains.compose.resources.DrawableResource
@@ -79,7 +92,11 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
     ) {
-        Image(painterResource(illustration), contentDescription = null, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
+        Image(
+            painterResource(illustration),
+            contentDescription = null,
+            modifier = Modifier.gentleFloat().widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp),
+        )
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         Text(body, style = MaterialTheme.typography.bodyLarge, color = bodyColor, textAlign = TextAlign.Center)
         if (actionLabel != null && onAction != null) {
@@ -215,29 +232,36 @@ fun FocusedTaskScaffold(
 fun FeedbackHost(notice: String?, error: String?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val text = error ?: notice
     val isError = error != null
+    val motionEnabled = LocalVitaAnimationsEnabled.current
     Box(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) {
             liveRegion = if (isError) LiveRegionMode.Assertive else LiveRegionMode.Polite
         },
     ) {
-        if (text == null) return@Box
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = VezunaTokens.SpaceMd, vertical = VezunaTokens.SpaceSm),
-            shape = RoundedCornerShape(VezunaTokens.CardRadius),
-            color = if (isError) MaterialTheme.colorScheme.surface else VezunaTokens.Mint,
-            contentColor = if (isError) MaterialTheme.colorScheme.error else VezunaTokens.OnCategory,
-            border = if (isError) BorderStroke(2.dp, MaterialTheme.colorScheme.error) else null,
-            shadowElevation = 2.dp,
+        AnimatedVisibility(
+            visible = text != null,
+            enter = if (motionEnabled) slideInVertically(tween(VezunaTokens.MotionNormalMs)) { it / 2 } + fadeIn(tween(VezunaTokens.MotionNormalMs)) else androidx.compose.animation.EnterTransition.None,
+            exit = if (motionEnabled) slideOutVertically(tween(VezunaTokens.MotionFastMs)) { it / 2 } + fadeOut(tween(VezunaTokens.MotionFastMs)) else androidx.compose.animation.ExitTransition.None,
         ) {
-            Row(
-                Modifier.padding(start = VezunaTokens.SpaceMd, end = VezunaTokens.SpaceXs, top = VezunaTokens.SpaceXs, bottom = VezunaTokens.SpaceXs),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
+            val messageText = text ?: return@AnimatedVisibility
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = VezunaTokens.SpaceMd, vertical = VezunaTokens.SpaceSm),
+                shape = RoundedCornerShape(VezunaTokens.CardRadius),
+                color = if (isError) MaterialTheme.colorScheme.surface else VezunaTokens.Mint,
+                contentColor = if (isError) MaterialTheme.colorScheme.error else VezunaTokens.OnCategory,
+                border = if (isError) BorderStroke(2.dp, MaterialTheme.colorScheme.error) else null,
+                shadowElevation = 2.dp,
             ) {
-                Icon(painterResource(if (isError) Res.drawable.ic_error else Res.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(24.dp))
-                Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = VezunaTokens.SpaceSmd))
-                IconButton(onClick = onDismiss, modifier = Modifier.size(VezunaTokens.TouchTarget)) {
-                    Icon(painterResource(Res.drawable.ic_close), contentDescription = vitaText(L10nKey.DISMISS))
+                Row(
+                    Modifier.padding(start = VezunaTokens.SpaceMd, end = VezunaTokens.SpaceXs, top = VezunaTokens.SpaceXs, bottom = VezunaTokens.SpaceXs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
+                ) {
+                    Icon(painterResource(if (isError) Res.drawable.ic_error else Res.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(24.dp))
+                    Text(messageText, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = VezunaTokens.SpaceSmd))
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(VezunaTokens.TouchTarget)) {
+                        Icon(painterResource(Res.drawable.ic_close), contentDescription = vitaText(L10nKey.DISMISS))
+                    }
                 }
             }
         }

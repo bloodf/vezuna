@@ -345,9 +345,12 @@ object IosRuntime {
                 metric = app.vezuna.llm.LoadMemoryMetric.IOS_PROCESS_HEADROOM_BYTES,
                 snapshotProvider = capacity::loadMemorySnapshot,
             )
+            val cloudStore = app.vezuna.llm.CloudAiConfigStore(vault).also { it.load() }
+            val cloudLlm = app.vezuna.llm.CloudHealthLlm({ cloudStore.state.value })
             val manager = InstalledModelManager(catalog, files, llm, capacity, admission)
-            controller = AppController(repository, manager, LocalHealthChat(repository, llm), backup = BackupService(vault), sourceStore = VaultSourceFileStore(vault),
-                warn = { message, error -> println("Vezuna: $message (${error::class.simpleName})") })
+            controller = AppController(repository, manager, LocalHealthChat(repository, llm, cloudConfig = cloudStore, cloudLlm = cloudLlm), backup = BackupService(vault), sourceStore = VaultSourceFileStore(vault),
+                warn = { message, error -> println("Vezuna: $message (${error::class.simpleName})") },
+                cloudAi = cloudStore)
             initialized = true
             controller.initialize()
             // Edits and deletes made in Compose reload the controller after the repository commit; notify native

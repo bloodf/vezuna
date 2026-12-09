@@ -74,6 +74,7 @@ internal class LlamatikEngineOwner(
     private var lease: EngineLease? = null
     private var readiness = EngineReadiness.NotLoaded
     private var healthSettings: LlmGenerationSettings? = null
+    private var healthDigest: String? = null
     private var active: Attempt? = null
     private enum class Phase { Waiting, Calling, Terminal, Returned }
     private class Attempt(val generation: Boolean) {
@@ -158,7 +159,7 @@ internal class LlamatikEngineOwner(
                         val replacement = request.command as? LifecycleCommand.Replace
                         if (replacement != null) {
                             val settings = replacement.settings
-                            val healthCapable = replacement.verifiedDigest?.sha256 == QWEN_SHA256
+                            val healthCapable = replacement.verifiedDigest?.sha256 in APPROVED_HEALTH_DIGESTS
                             if (settings.contextLength <= 0 || settings.maxTokens <= 0 ||
                                 (healthCapable && settings.contextLength.toLong() <= settings.maxTokens.toLong() + 16L)) {
                                 throw ModelOperationFailure(message(L10nKey.MODEL_LOADING_FAILED))
@@ -182,12 +183,13 @@ internal class LlamatikEngineOwner(
                             holder = wrapper
                             lease = EngineLease()
                             healthSettings = null
+                            healthDigest = null
                             wrapper.publish(EngineOwnerStatus.Current(checkNotNull(lease), EngineReadiness.NotLoaded))
                         }
                         receipt = receipt.copy(lease = lease)
                     }
                     fun shutdown() {
-                        control.withLock { healthSettings = null }
+                        control.withLock { healthSettings = null; healthDigest = null }
                         receipt = receipt.copy(entered = true, lastStage = NativeStage.Shutdown, disposition = LifecycleDisposition.Uncertain)
                         control.withLock { publish(wrapper, EngineReadiness.Uncertain) }
                         bridge.shutdown()
@@ -208,7 +210,9 @@ internal class LlamatikEngineOwner(
                         check(bridge.init(command.path)) { "Model initialization failed" }
                         receipt = receipt.copy(disposition = LifecycleDisposition.LoadAcknowledged)
                         control.withLock {
-                            healthSettings = command.settings.takeIf { command.verifiedDigest?.sha256 == QWEN_SHA256 }
+                            val digest = command.verifiedDigest?.sha256?.takeIf { it in APPROVED_HEALTH_DIGESTS }
+                            healthDigest = digest
+                            healthSettings = command.settings.takeIf { digest != null }
                             publish(wrapper, EngineReadiness.KnownLoaded)
                         }
                     }
@@ -236,15 +240,25 @@ internal class LlamatikEngineOwner(
     }
 
     fun streamHealth(wrapper: LlamatikLocalLlm, prompt: HealthPrompt): Flow<String> = streamPrepared(wrapper) {
-        val settings = control.withLock { healthSettings } ?: failMessage(L10nKey.PROMPT_UNSUPPORTED)
+        val (settings, digest) = control.withLock { healthSettings to healthDigest }
+        if (settings == null || digest == null) failMessage(L10nKey.PROMPT_UNSUPPORTED)
         if (!safeBmp(prompt.system) || prompt.system.any { it == '<' || it == '>' } || !safeBmp(prompt.userData) ||
             prompt.userData.any { it == '<' || it == '>' || it == '\n' || it == '\r' }) {
             failMessage(L10nKey.PROMPT_UNSUPPORTED)
         }
-        val rendered = bridge.render(listOf("system" to prompt.system, "user" to prompt.userData))
-        val expected = "<|im_start|>system\n${prompt.system}<|im_end|>\n" +
-            "<|im_start|>user\n${prompt.userData}<|im_end|>\n<|im_start|>assistant\n"
-        if (rendered != expected || !safeBmp(rendered)) failMessage(L10nKey.PROMPT_UNSUPPORTED)
+        val rendered = if (digest in CHATML_DIGESTS) {
+            val chatml = bridge.render(listOf("system" to prompt.system, "user" to prompt.userData))
+            val expected = "<|im_start|>system\n${prompt.system}<|im_end|>\n" +
+                "<|im_start|>user\n${prompt.userData}<|im_end|>\n<|im_start|>assistant\n"
+            if (chatml != expected || !safeBmp(chatml)) failMessage(L10nKey.PROMPT_UNSUPPORTED)
+            chatml
+        } else {
+            val raw = bridge.render(listOf("system" to prompt.system, "user" to prompt.userData))
+                ?: bridge.render(listOf("user" to "${prompt.system}\n\n${prompt.userData}"))
+                ?: failMessage(L10nKey.PROMPT_UNSUPPORTED)
+            if (raw.isBlank() || !safeBmp(raw) || !raw.contains(prompt.userData)) failMessage(L10nKey.PROMPT_UNSUPPORTED)
+            raw
+        }
         val capacity = settings.contextLength.toLong()
         val generation = settings.maxTokens.toLong()
         if (capacity <= 0 || generation <= 0 || capacity < generation + 16L ||
@@ -293,7 +307,13 @@ internal class LlamatikEngineOwner(
     }.buffer(Channel.UNLIMITED)
 }
 
+private const val QWEN_0_5B_SHA256 = "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
 private const val QWEN_SHA256 = "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+private const val GEMMA_3_1B_SHA256 = "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135"
+private const val GEMMA_3_4B_SHA256 = "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
+private const val GEMMA_4_E2B_SHA256 = "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52"
+private val CHATML_DIGESTS = setOf(QWEN_0_5B_SHA256, QWEN_SHA256)
+private val APPROVED_HEALTH_DIGESTS = setOf(QWEN_0_5B_SHA256, QWEN_SHA256, GEMMA_3_1B_SHA256, GEMMA_3_4B_SHA256, GEMMA_4_E2B_SHA256)
 internal expect class EngineControl() {
     fun <T> withLock(action: () -> T): T
 }

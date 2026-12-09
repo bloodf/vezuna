@@ -1,5 +1,5 @@
 <h1>Vezuna privacy policy</h1>
-<p>Updated November 1, 2026</p>
+<p>Updated December 9, 2026</p>
 <h2>Publisher and contact</h2>
 <p>Vezuna is published by Heitor Ribeiro. For privacy questions or support, contact contact@example.org. This policy covers the Vezuna Android and iPhone apps and https://vezuna.app, including its documentation.</p>
 <h2>Your records</h2>
@@ -16,11 +16,13 @@
 <p>Vezuna disables Android cloud backup and device transfer for app data. App-owned iPhone vault and model directories are marked as excluded from backup. In-app backups are encrypted with a passphrase you choose and can be restored on another device. Vezuna cannot recover a lost passphrase, so a backup without it cannot be opened. Backups made by earlier builds open only on the same device with the same device key.</p>
 <h2>Exports and sharing</h2>
 <p>You choose when to create or share PDF, CSV, and backup files through system controls. PDF and CSV files are not encrypted by Vezuna. Once shared, recipients and other apps control their copies. Review the destination before sharing. Vezuna cannot remove copies held by recipients or other services.</p>
-<h2>Local AI and store services</h2>
-<p>When a supported model is installed and activated, inference runs on the device. Generated answers can be wrong and are not medical advice. Model installation and AI activation are separate from access to your records and exports. Available model packs depend on the released version and device support.</p>
+<h2>Local AI, optional cloud APIs, and store services</h2>
+<p>When a supported local model (such as Qwen or Google Gemma) is installed and activated, inference runs entirely on the device. Optional verified GGUF model downloads use HTTPS and check the exact SHA-256 hash before installation.</p>
+<p>You may also optionally configure your own API key for Anthropic, OpenAI, or a custom OpenAI-compatible endpoint. API keys are stored encrypted in your local device vault and are never sent to the publisher or included in backups or exports. Only when you explicitly enable cloud mode, confirm consent, and submit a question are the selected records and question sent directly over HTTPS to the provider you chose, subject to that provider&#x27;s privacy policy.</p>
+<p>Generated answers can be wrong and are not medical advice. Model installation, cloud APIs, and AI activation are separate from access to your records and exports. Available model packs depend on the released version and device support.</p>
 <p>Google Play and the App Store handle purchases, license verification, and any store-hosted asset downloads under their own terms. They may process store-account, transaction, device, and delivery information. Vezuna app code does not provide your health records to these services.</p>
 <h2>Third-party software</h2>
-<p>Android text recognition uses Google ML Kit with a bundled recognition model. Google&#x27;s ML Kit disclosure describes diagnostic and usage information, including device and app information, installation identifiers, performance, API configuration, event types, and errors. The Android app removes its INTERNET permission, but platform and store services operate separately. See https://developers.google.com/ml-kit/android-data-disclosure and https://policies.google.com/privacy for Google&#x27;s disclosures.</p>
+<p>Android text recognition uses Google ML Kit with a bundled recognition model. Google&#x27;s ML Kit disclosure describes diagnostic and usage information, including device and app information, installation identifiers, performance, API configuration, event types, and errors. Vezuna includes no app-owned advertising, telemetry, or publisher server; network access is used only for opt-in verified model downloads and opt-in user-key cloud AI requests. See https://developers.google.com/ml-kit/android-data-disclosure and https://policies.google.com/privacy for Google&#x27;s disclosures.</p>
 <p>iPhone text recognition uses Apple&#x27;s Vision framework. HealthKit, Health Connect, system file pickers, notification services, and sharing destinations have their own privacy controls and policies. See https://www.apple.com/legal/privacy/ for Apple&#x27;s privacy policy. Vezuna includes no app-owned advertising or analytics service and does not use your health data for tracking.</p>
 <h2>Website</h2>
 <p>The website provides marketing information and documentation. It has no health-record upload form, account system, newsletter, or app-owned advertising or analytics. Documentation search runs locally in your browser against a static index.</p>

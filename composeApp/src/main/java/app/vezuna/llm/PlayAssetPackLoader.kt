@@ -27,11 +27,16 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineStart
 import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.lang.ref.WeakReference
+import java.net.HttpURLConnection
+import java.net.URL
 
 sealed interface ModelPackLoadState {
     data object Idle : ModelPackLoadState
@@ -47,9 +52,15 @@ class PlayAssetPackLoader internal constructor(
     managerProvider: () -> AssetPackManager,
     private val premiumGate: PremiumLicenseGate,
     private val inactivityTimeoutMs: Long = AssetPackStatusPolicy.INACTIVITY_TIMEOUT_MS,
+    private val cacheDirectoryProvider: (() -> File)? = null,
 ) {
     constructor(context: Context, premiumGate: PremiumLicenseGate) :
-        this({ AssetPackManagerFactory.getInstance(context.applicationContext) }, premiumGate, AssetPackStatusPolicy.INACTIVITY_TIMEOUT_MS)
+        this(
+            { AssetPackManagerFactory.getInstance(context.applicationContext) },
+            premiumGate,
+            AssetPackStatusPolicy.INACTIVITY_TIMEOUT_MS,
+            { context.applicationContext.cacheDir },
+        )
 
     private val manager: AssetPackManager by lazy(managerProvider)
     private val mutableState = MutableStateFlow<ModelPackLoadState>(ModelPackLoadState.Idle)
@@ -63,22 +74,40 @@ class PlayAssetPackLoader internal constructor(
             mutableState.value = ModelPackLoadState.Unavailable(nativeMessage(NativeKey.MODEL_PREMIUM_UNAVAILABLE))
             return null
         }
-        // A pack without an Android store id cannot be delivered here; reject it before any provider work.
+        // Prefer Play Asset Delivery when configured, otherwise stream from the pack's verified HTTPS URL.
         val packId = pack.deliveryIdFor(ModelPlatform.ANDROID)
-        if (packId == null) {
+        val downloadUrl = pack.downloadUrl
+        if (packId == null && downloadUrl == null) {
             mutableState.value = ModelPackLoadState.Unavailable(nativeMessage(NativeKey.MODEL_PACK_UNAVAILABLE))
             return null
         }
         mutableState.value = ModelPackLoadState.CheckingAvailability
         return try {
-            val location = manager.getPackLocation(packId) ?: fetch(packId)
-            if (location == null) {
-                mutableState.value = ModelPackLoadState.Unavailable(nativeMessage(NativeKey.MODEL_PACK_UNAVAILABLE))
-                return null
+            if (packId != null) {
+                val location = if (downloadUrl == null) {
+                    manager.getPackLocation(packId) ?: fetch(packId)
+                } else {
+                    try {
+                        manager.getPackLocation(packId) ?: fetch(packId)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Throwable) {
+                        null
+                    }
+                }
+                if (location != null) {
+                    val path = resolvePackFile(location, pack)
+                    mutableState.value = ModelPackLoadState.Ready(pack.modelId)
+                    return ModelPackSource(path)
+                }
+                if (downloadUrl == null) {
+                    mutableState.value = ModelPackLoadState.Unavailable(nativeMessage(NativeKey.MODEL_PACK_UNAVAILABLE))
+                    return null
+                }
             }
-            val path = resolvePackFile(location, pack)
+            val source = downloadVerifiedHttps(downloadUrl!!, pack)
             mutableState.value = ModelPackLoadState.Ready(pack.modelId)
-            ModelPackSource(path)
+            source
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (error: Throwable) {
@@ -162,6 +191,67 @@ class PlayAssetPackLoader internal constructor(
                 ModelPackLoadState.Downloading(progress)
             }
             else -> ModelPackLoadState.CheckingAvailability
+        }
+    }
+
+    private suspend fun downloadVerifiedHttps(urlString: String, pack: ModelPack): ModelPackSource = withContext(Dispatchers.IO) {
+        require(urlString.startsWith("https://")) { "Model download requires HTTPS" }
+        val cacheDir = cacheDirectoryProvider?.invoke() ?: failNative(NativeKey.ASSET_PATH_UNAVAILABLE)
+        val target = File(cacheDir, "dl-${pack.modelId}-${System.nanoTime()}.gguf.part")
+        var currentUrl = urlString
+        var redirects = 0
+        var connection: HttpURLConnection? = null
+        try {
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 20_000
+                    readTimeout = 30_000
+                    setRequestProperty("User-Agent", "Vezuna/1.0")
+                }
+                connection = conn
+                val code = conn.responseCode
+                if (code in listOf(301, 302, 303, 307, 308)) {
+                    val next = conn.getHeaderField("Location") ?: failNative(NativeKey.MODEL_DELIVERY_FAILED)
+                    conn.disconnect()
+                    require(next.startsWith("https://") && ++redirects <= 5) { "Unsafe or excessive redirect" }
+                    currentUrl = next
+                    continue
+                }
+                if (code !in 200..299) failNative(NativeKey.MODEL_DELIVERY_FAILED)
+                val expected = pack.sizeBytes
+                var downloaded = 0L
+                var lastPct = -1
+                mutableState.value = ModelPackLoadState.Downloading(0)
+                conn.inputStream.use { input ->
+                    FileOutputStream(target).use { output ->
+                        val buffer = ByteArray(1024 * 256)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            if (n == 0) continue
+                            downloaded += n
+                            if (downloaded > expected) failNative(NativeKey.MODEL_DELIVERY_FAILED)
+                            output.write(buffer, 0, n)
+                            val pct = if (expected > 0) ((downloaded * 100) / expected).toInt().coerceIn(0, 100) else 0
+                            if (pct != lastPct) {
+                                lastPct = pct
+                                mutableState.value = ModelPackLoadState.Downloading(pct)
+                            }
+                        }
+                    }
+                }
+                if (downloaded != expected) failNative(NativeKey.MODEL_DELIVERY_FAILED)
+                break
+            }
+            ModelPackSource(target.absolutePath, release = { target.delete() })
+        } catch (error: Throwable) {
+            target.delete()
+            throw error
+        } finally {
+            connection?.disconnect()
         }
     }
 

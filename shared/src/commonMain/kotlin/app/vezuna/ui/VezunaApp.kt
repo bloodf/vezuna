@@ -6,10 +6,17 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import app.vezuna.ui.components.singleWordAutoSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
@@ -240,10 +247,17 @@ fun VezunaApp(
                         AnimatedContent(
                             targetState = Triple(nav.root, nav.stack.size, nav.current),
                             transitionSpec = {
-                                if (motionEnabled) {
-                                    fadeIn(tween(VezunaTokens.MotionNormalMs)) togetherWith fadeOut(tween(VezunaTokens.MotionFastMs))
-                                } else {
+                                if (!motionEnabled) {
                                     androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                } else if (targetState.first == initialState.first && targetState.second > initialState.second) {
+                                    (slideInHorizontally(tween(VezunaTokens.MotionNormalMs)) { it / 5 } + fadeIn(tween(VezunaTokens.MotionNormalMs))) togetherWith
+                                        (slideOutHorizontally(tween(VezunaTokens.MotionFastMs)) { -it / 8 } + fadeOut(tween(VezunaTokens.MotionFastMs)))
+                                } else if (targetState.first == initialState.first && targetState.second < initialState.second) {
+                                    (slideInHorizontally(tween(VezunaTokens.MotionNormalMs)) { -it / 8 } + fadeIn(tween(VezunaTokens.MotionNormalMs))) togetherWith
+                                        (slideOutHorizontally(tween(VezunaTokens.MotionFastMs)) { it / 5 } + fadeOut(tween(VezunaTokens.MotionFastMs)))
+                                } else {
+                                    (fadeIn(tween(VezunaTokens.MotionNormalMs)) + slideInVertically(tween(VezunaTokens.MotionNormalMs)) { 18 }) togetherWith
+                                        fadeOut(tween(VezunaTokens.MotionFastMs))
                                 }
                             },
                             label = "screen-navigation",
@@ -297,12 +311,25 @@ private fun LoadingIndicator(visible: Boolean, motionEnabled: Boolean, descripti
 
 @Composable
 private fun VezunaNavigationBar(current: Destination, onSelect: (Destination) -> Unit) {
+    val motionEnabled = LocalVitaAnimationsEnabled.current
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
         Destination.entries.forEach { destination ->
+            val selected = destination == current
+            val iconScale by animateFloatAsState(
+                targetValue = if (selected && motionEnabled) 1.08f else 1f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                label = "nav-icon-scale",
+            )
             NavigationBarItem(
-                selected = destination == current,
+                selected = selected,
                 onClick = { onSelect(destination) },
-                icon = { Icon(painterResource(destination.icon()), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                icon = {
+                    Icon(
+                        painterResource(destination.icon()),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                    )
+                },
                 // Labels are single words: at large text they shrink to fit one line instead of breaking mid-word
                 // ("Recor/ds"). They still scale with the system text size up to the width each tab has.
                 label = {
