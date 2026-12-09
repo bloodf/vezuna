@@ -25,6 +25,7 @@ Current state of the working tree (`versionName` 1.0, `versionCode` 1):
 
 ### Changed
 
+- Android imports stop reading a source after the 64 MiB limit plus one byte.
 - Group filtered confirmed lab results by report in the Records results view.
 - PDF reports show their export date in the first-page header as well as the footer.
 - Android model and controller state now lives in an Activity ViewModel, surviving configuration changes (in-flight controller work keeps running through rotation) and unloading the native model when the session is cleared.
