@@ -36,7 +36,7 @@ class AppVisualInstrumentedTest {
             navigate(device, directory, "Records", "ui-labs.png")
             navigate(device, directory, "Care", "ui-medications.png", marker = "Medication schedule")
             navigate(device, directory, "More", "ui-more.png", marker = "Settings and preferences")
-            clickText(device, "Assistant and local models")
+            clickText(device, "AI & models")
             assertTrue(device.wait(Until.hasObject(By.text("On-device AI")), 5_000))
             capture(device, directory, "ui-ai.png", "On-device AI")
             device.pressBack()

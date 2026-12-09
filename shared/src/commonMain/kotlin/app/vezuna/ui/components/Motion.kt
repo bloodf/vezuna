@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -72,7 +73,7 @@ private val HeaderLeaves = listOf(
  */
 @Composable
 fun AnimatedFoliage(modifier: Modifier = Modifier) {
-    val motionEnabled = LocalVitaAnimationsEnabled.current
+    val motionEnabled = LocalVitaAnimationsEnabled.current && LocalWindowInfo.current.isWindowFocused
     val phase = if (motionEnabled) {
         val transition = rememberInfiniteTransition(label = "foliage-breeze")
         val value by transition.animateFloat(
@@ -180,7 +181,7 @@ fun Modifier.pressScale(interactionSource: InteractionSource, pressedScale: Floa
 
 /** Gentle vertical breathing float for decorative empty-state artwork; static under reduced motion. */
 fun Modifier.gentleFloat(amplitudePx: Float = 8f): Modifier = composed {
-    if (!LocalVitaAnimationsEnabled.current) return@composed this
+    if (!LocalVitaAnimationsEnabled.current || !LocalWindowInfo.current.isWindowFocused) return@composed this
     val transition = rememberInfiniteTransition(label = "gentle-float")
     val offsetY by transition.animateFloat(
         initialValue = -amplitudePx / 2f,

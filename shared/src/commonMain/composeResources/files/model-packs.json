@@ -1,7 +1,7 @@
 [
   {
     "modelId": "qwen2.5-0.5b-instruct-q4_k_m",
-    "displayName": "Qwen 2.5 0.5B Instruct (Lite)",
+    "displayName": "Qwen 2.5 0.5B · Lite",
     "fileName": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
     "androidAssetPackId": null,
     "iosAssetPackId": null,
@@ -14,7 +14,7 @@
   },
   {
     "modelId": "gemma-3-1b-it-q4_k_m",
-    "displayName": "Google Gemma 3 1B Instruct (Fast)",
+    "displayName": "Gemma 3 1B · Fast",
     "fileName": "gemma-3-1b-it-Q4_K_M.gguf",
     "androidAssetPackId": null,
     "iosAssetPackId": null,
@@ -27,7 +27,7 @@
   },
   {
     "modelId": "qwen2.5-1.5b-instruct-q4_k_m",
-    "displayName": "Qwen 2.5 1.5B Instruct (Balanced)",
+    "displayName": "Qwen 2.5 1.5B · Balanced",
     "fileName": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "androidAssetPackId": "vezuna_ai",
     "iosAssetPackId": null,
@@ -40,7 +40,7 @@
   },
   {
     "modelId": "gemma-3-4b-it-q4_k_m",
-    "displayName": "Google Gemma 3 4B Instruct (Flagship)",
+    "displayName": "Gemma 3 4B · Pro",
     "fileName": "gemma-3-4b-it-Q4_K_M.gguf",
     "androidAssetPackId": null,
     "iosAssetPackId": null,
@@ -53,7 +53,7 @@
   },
   {
     "modelId": "gemma-4-e2b-it-q4_0",
-    "displayName": "Google Gemma 4 E2B Instruct (Flagship)",
+    "displayName": "Gemma 4 E2B · Flagship",
     "fileName": "gemma-4-E2B-it-Q4_0.gguf",
     "androidAssetPackId": null,
     "iosAssetPackId": null,

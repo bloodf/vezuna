@@ -67,6 +67,7 @@ import vezuna.shared.generated.resources.ill_model_download
  * Local model management over the real [app.vezuna.llm.InstalledModelManager] state. The catalog is empty by
  * default, which is a truthful "not available yet" state. Store delivery (and its confirmation dialog) is system UI.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AssistantModels(ctx: RouteContext) {
     val modelState by ctx.controller.modelManager.state.collectAsState()
@@ -82,7 +83,11 @@ internal fun AssistantModels(ctx: RouteContext) {
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
         ) {
             Text(vitaText(L10nKey.MODELS_SUBTITLE), style = MaterialTheme.typography.bodyLarge)
-            Text(vitaText(L10nKey.MODEL_SECURITY_NOTICE), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                vitaText(L10nKey.MODEL_SECURITY_NOTICE),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             modelState.error?.let { ListRow(vitaText(L10nKey.MODEL_ACTION_FAILED), supporting = it.resolve(), leadingIcon = Res.drawable.ic_info) }
             if (modelState.selection == app.vezuna.llm.SavedModelSelection.Unknown) Text(vitaText(L10nKey.MODEL_SELECTION_UNCONFIRMED))
             if (superseded) Text(vitaText(L10nKey.MODEL_SESSION_SUPERSEDED))
@@ -101,7 +106,10 @@ internal fun AssistantModels(ctx: RouteContext) {
                 Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
                         Text(pack.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                        Row(horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+                            verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+                        ) {
                             StatusTag(
                                 vitaText(if (loaded) L10nKey.LOADED else if (installed) L10nKey.MODEL_INSTALLED else L10nKey.MODEL_AVAILABLE),
                                 if (installed) StatusKind.CONFIRMED else StatusKind.INFO,
