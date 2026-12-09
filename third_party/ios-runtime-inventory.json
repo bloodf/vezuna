@@ -368,80 +368,80 @@
     "bundledFonts": []
   },
   {
-    "component": "com.llamatik:core-iosarm64:2.1.0",
-    "artifact": "core-iosArm64Main-2.1.0.klib",
-    "sha256": "9c9135e694c3ada33b285cdea873803b7bd2889913a8325b706b40ffc6062656",
+    "component": "com.llamatik:core-iosarm64:2.6.0",
+    "artifact": "core-iosArm64Main-2.6.0.klib",
+    "sha256": "d97aaff538d9a41d527dac34b4adbd96bd471370ef042ebd8eca5ab47dbb542d",
     "type": "klib",
     "pomLicenses": [
       {
-        "name": "Apache-2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0",
-        "declaredBy": "com.llamatik:core-iosarm64:2.1.0",
-        "pomSha256": "b783a060e04ace2527be1d3a8615dc1078c5d6047fbe6175364511d18d58e27c"
+        "name": "MIT",
+        "url": "https://opensource.org/licenses/MIT",
+        "declaredBy": "com.llamatik:core-iosarm64:2.6.0",
+        "pomSha256": "fb608341aa35e7d6346031bf172171c555a4a9ceb82c533c37c902aabb328874"
       }
     ],
     "embeddedNotices": [],
     "bundledFonts": []
   },
   {
-    "component": "com.llamatik:core-iosarm64:2.1.0",
-    "artifact": "core-iosArm64Cinterop-llamaMain-2.1.0.klib",
-    "sha256": "4fa5ce6de9145be9f6241bae0fe52016522ba34e58c4e8e9ded6893cd8657db8",
+    "component": "com.llamatik:core-iosarm64:2.6.0",
+    "artifact": "core-iosArm64Cinterop-llamaMain-2.6.0.klib",
+    "sha256": "daa32ce298d4d564c891bdebeb0ffcd90b69b88ac9e212c7c5b95cd797f5354b",
     "type": "klib",
     "pomLicenses": [
       {
-        "name": "Apache-2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0",
-        "declaredBy": "com.llamatik:core-iosarm64:2.1.0",
-        "pomSha256": "b783a060e04ace2527be1d3a8615dc1078c5d6047fbe6175364511d18d58e27c"
+        "name": "MIT",
+        "url": "https://opensource.org/licenses/MIT",
+        "declaredBy": "com.llamatik:core-iosarm64:2.6.0",
+        "pomSha256": "fb608341aa35e7d6346031bf172171c555a4a9ceb82c533c37c902aabb328874"
       }
     ],
     "embeddedNotices": [],
     "bundledFonts": []
   },
   {
-    "component": "com.llamatik:core-iosarm64:2.1.0",
-    "artifact": "core-iosArm64Cinterop-whisperMain-2.1.0.klib",
-    "sha256": "b3173757625add17621cb22da5e7ff2966114ebfdb7d7099a6f703b8e43a2d98",
+    "component": "com.llamatik:core-iosarm64:2.6.0",
+    "artifact": "core-iosArm64Cinterop-whisperMain-2.6.0.klib",
+    "sha256": "ceb5a209b2c6dc37b760548bfcd256517c3e4e2db287a44e1167b80cb103d228",
     "type": "klib",
     "pomLicenses": [
       {
-        "name": "Apache-2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0",
-        "declaredBy": "com.llamatik:core-iosarm64:2.1.0",
-        "pomSha256": "b783a060e04ace2527be1d3a8615dc1078c5d6047fbe6175364511d18d58e27c"
+        "name": "MIT",
+        "url": "https://opensource.org/licenses/MIT",
+        "declaredBy": "com.llamatik:core-iosarm64:2.6.0",
+        "pomSha256": "fb608341aa35e7d6346031bf172171c555a4a9ceb82c533c37c902aabb328874"
       }
     ],
     "embeddedNotices": [],
     "bundledFonts": []
   },
   {
-    "component": "com.llamatik:core-iosarm64:2.1.0",
-    "artifact": "core-iosArm64Cinterop-stableDiffusionMain-2.1.0.klib",
-    "sha256": "f946e82757d06bf101723530d85e4eedd0561e9e9fe5a19a8dbc82acbc1809ad",
+    "component": "com.llamatik:core-iosarm64:2.6.0",
+    "artifact": "core-iosArm64Cinterop-stableDiffusionMain-2.6.0.klib",
+    "sha256": "a8d508355f327dc98a6694dfa9afb16af0210183ac6da5d35e1eae0af4c07b46",
     "type": "klib",
     "pomLicenses": [
       {
-        "name": "Apache-2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0",
-        "declaredBy": "com.llamatik:core-iosarm64:2.1.0",
-        "pomSha256": "b783a060e04ace2527be1d3a8615dc1078c5d6047fbe6175364511d18d58e27c"
+        "name": "MIT",
+        "url": "https://opensource.org/licenses/MIT",
+        "declaredBy": "com.llamatik:core-iosarm64:2.6.0",
+        "pomSha256": "fb608341aa35e7d6346031bf172171c555a4a9ceb82c533c37c902aabb328874"
       }
     ],
     "embeddedNotices": [],
     "bundledFonts": []
   },
   {
-    "component": "com.llamatik:core-iosarm64:2.1.0",
-    "artifact": "core-iosArm64Cinterop-multimodalMain-2.1.0.klib",
-    "sha256": "7663e95bef7a9f1e04178f22a50c2c48cfebb62ca40c49e4ce33db4f67bbb960",
+    "component": "com.llamatik:core-iosarm64:2.6.0",
+    "artifact": "core-iosArm64Cinterop-multimodalMain-2.6.0.klib",
+    "sha256": "e2fe3ede3c83c58d4acd2900354a0e3708bd5ba7e28ec19798dc15a1a6307327",
     "type": "klib",
     "pomLicenses": [
       {
-        "name": "Apache-2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0",
-        "declaredBy": "com.llamatik:core-iosarm64:2.1.0",
-        "pomSha256": "b783a060e04ace2527be1d3a8615dc1078c5d6047fbe6175364511d18d58e27c"
+        "name": "MIT",
+        "url": "https://opensource.org/licenses/MIT",
+        "declaredBy": "com.llamatik:core-iosarm64:2.6.0",
+        "pomSha256": "fb608341aa35e7d6346031bf172171c555a4a9ceb82c533c37c902aabb328874"
       }
     ],
     "embeddedNotices": [],
@@ -962,16 +962,16 @@
     "bundledFonts": []
   },
   {
-    "component": "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.8.0",
-    "artifact": "kotlinx-datetime-iosArm64Main-0.8.0.klib",
-    "sha256": "7a0d3a96f462fc95fd0988ef10b720c410abfdbd4f0a570d2e790b25addaee60",
+    "component": "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.8.0-0.6.x-compat",
+    "artifact": "kotlinx-datetime-iosArm64Main-0.8.0-0.6.x-compat.klib",
+    "sha256": "2d50c258f888ba199f366b109fbd48a1bd9a4ec698c3d2bd6735155d316378a3",
     "type": "klib",
     "pomLicenses": [
       {
         "name": "Apache-2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-        "declaredBy": "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.8.0",
-        "pomSha256": "e852f3f68a2237e2c24aa993174727d8e04accd39c13fb699c73accf8467a3d8"
+        "declaredBy": "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.8.0-0.6.x-compat",
+        "pomSha256": "f03576235f8695329e64640607b5e45aa6fb9d2b9719d1599a5613485d544faa"
       }
     ],
     "embeddedNotices": [],

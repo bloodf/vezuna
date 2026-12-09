@@ -3,11 +3,11 @@
   "inventories": {
     "android": {
       "path": "third_party/android-runtime-inventory.json",
-      "sha256": "4a294427dbee9adafe9a930a3025aeb4e7d77aec5dae5c6ce8974a65efb20557"
+      "sha256": "b9cf304ac362c8715c733c90541a080e0762ba3f651528deae0f1a43990897ae"
     },
     "ios": {
       "path": "third_party/ios-runtime-inventory.json",
-      "sha256": "6a37979ae8192216b5638dce4ce850cbcaa2956726ca5fb7a69a232aa66510da"
+      "sha256": "eb506324396814a29d03b0c67e0502c95339f6ac25889d0b0b76f0b8fb0066bb"
     }
   },
   "inputs": [
