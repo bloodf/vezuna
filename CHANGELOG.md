@@ -25,6 +25,8 @@ Current state of the working tree (`versionName` 1.0, `versionCode` 1):
 
 ### Changed
 
+- Configured Android on-device AI model catalog (`model-packs.json`) and Play Asset Delivery pack (`vezuna_ai`) for `Qwen2.5-1.5B-Instruct-Q4_K_M` (Apache-2.0, ~1.12 GB) with Android load admission and `scripts/build-android.sh` model staging defaults.
+- Updated `com.llamatik:core` to `2.6.0`, Gradle wrapper to `9.9.3`, and `androidx.lifecycle:lifecycle-runtime-ktx` to `2.11.1`, with refreshed runtime license inventories and notices.
 - Reminder privacy is available from More even before any medications are added.
 - Report PDF reading progress and honor cancellation while reading embedded text.
 - Android imports stop reading a source after the 64 MiB limit plus one byte.
@@ -36,8 +38,8 @@ Current state of the working tree (`versionName` 1.0, `versionCode` 1):
 
 ### Known limits
 
-- Model catalog is empty until store assets are configured (`ModelCatalog.unconfigured()`).
-- Store licensing, hosted-model download, HealthKit, Health Connect, camera, notification timing, OCR quality, and model performance are not validated on physical devices or through the stores.
+- Android model catalog is configured for `qwen2.5-1.5b-instruct-q4_k_m` via Play Asset Delivery (`vezuna_ai`); iOS hosted asset delivery (`iosAssetPackId`) remains unconfigured until App Store hosted packs are set up.
+- Store licensing, Play Asset Delivery download, HealthKit, Health Connect, camera, notification timing, OCR quality, and on-device model performance require physical-device validation per release candidate (`docs/DEVICE_VALIDATION.md`).
 - No iOS simulator runtime was available during development; the iOS app compiles but has not been launched.
 - iOS minimum is 18.5 because the Skiko ICU object requires it; iOS 16.6–18.4 is unsupported.
 - Cross-device backup recovery is not implemented.

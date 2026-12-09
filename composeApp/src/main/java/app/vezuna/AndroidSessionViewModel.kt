@@ -28,7 +28,7 @@ class AndroidSessionViewModel(
 ) : ViewModel() {
     private val llm = llamatikLocalLlm()
     private val licenseGate = PlayLvlLicenseGate(app)
-    private val modelManager = InstalledModelManager(ModelCatalog.unconfigured(), app.modelFiles, llm, AndroidDeviceCapacity(app), AndroidModelLoadAdmission(app, nativeBuild = "unapproved"))
+    private val modelManager = InstalledModelManager(ModelCatalog.unconfigured(), app.modelFiles, llm, AndroidDeviceCapacity(app), AndroidModelLoadAdmission(app))
 
     val modelLoader = PlayAssetPackLoader(app, licenseGate)
     val controller = AppController(

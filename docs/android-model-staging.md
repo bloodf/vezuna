@@ -130,7 +130,20 @@ This is handled-error rollback, not crash-atomic multi-file publication. A proce
 
 The same source file and the same metadata always produce the same model bytes and the same sidecar bytes. The sidecar carries no timestamp, no host name and no absolute path, so two machines stage byte-identical provenance.
 
-## Candidate metadata for the recommended upstream artifact
+## Selected Android model and open-model comparison
+
+Play Asset Delivery caps each individual on-demand asset pack at **1.5 GB**. Vezuna also requires strong English, Brazilian Portuguese, and Spanish output, permissive commercial licensing, and deterministic non-reasoning chat formatting with `com.llamatik:core` (`llama.cpp`).
+
+| Model | GGUF size | Fits Play 1.5 GB pack? | License | Notes |
+| --- | --- | --- | --- | --- |
+| `Qwen/Qwen2.5-1.5B-Instruct-GGUF` (`Q4_K_M`) | 1.12 GB (`1,117,320,736` B) | Yes | Apache-2.0 | **Selected.** Official upstream GGUF, strong EN/PT-BR/ES, clean ChatML template without `<think>` leakage, verified SHA-256 pinned in `LlamatikEngine.kt` and `third_party/qwen2.5-1.5b-instruct-q4_k_m/metadata.json`. |
+| `google/gemma-3-1b-it-qat-q4_0-gguf` (`Q4_0`) | 1.00 GB (`1,003,541,152` B) | Yes | Gemma Terms of Use | Official Google QAT build, but Gemma Terms (not Apache-2.0) and 1B tier is primarily English-optimized. |
+| `Qwen/Qwen3-1.7B-GGUF` (`Q8_0` official) | 1.83 GB (`1,834,426,016` B) | No | Apache-2.0 | Official Qwen GGUF exceeds 1.5 GB; third-party `Q4_K_M` (~1.11 GB) also requires thinking-tag suppression. |
+| `Gemma 3n E2B` / `Gemma 4 E2B` (`Q4_K_M`) | ~2.6–3.2 GB | No | Gemma / Apache-2.0 | Exceeds Play's 1.5 GB single on-demand pack cap and mid-range phone RAM headroom. |
+
+Tracked staging metadata and license text live in `third_party/qwen2.5-1.5b-instruct-q4_k_m/`. Local binary verification matched `1117320736` bytes and SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`. Physical-device inference and Play delivery remain subject to `docs/DEVICE_VALIDATION.md` (`#108`).
+
+## Candidate metadata for the pinned upstream artifact
 
 The research lane recommended `Qwen/Qwen2.5-1.5B-Instruct-GGUF` at revision `91cad51170dc346986eccefdc2dd33a9da36ead9`. The values below were read from the official Hugging Face API at that revision on 2026-11-05. They are publisher values, not measurements of a local file, because the model binary was not downloaded. The candidate is not an approved production model.
 

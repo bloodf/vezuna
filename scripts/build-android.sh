@@ -77,11 +77,19 @@ if [[ -z "${VEZUNA_UPLOAD_KEY_PASSWORD:-}" ]]; then
 fi
 export VEZUNA_UPLOAD_KEY_PASSWORD
 
+# Optional model asset pack staging inputs; default to pinned Qwen2.5-1.5B-Instruct paths when present.
+export VEZUNA_MODEL_SOURCE="${VEZUNA_MODEL_SOURCE:-$ROOT/models/qwen2.5-1.5b-instruct-q4_k_m.gguf}"
+export VEZUNA_MODEL_METADATA="${VEZUNA_MODEL_METADATA:-$ROOT/third_party/qwen2.5-1.5b-instruct-q4_k_m/metadata.json}"
+export VEZUNA_MODEL_LICENSE="${VEZUNA_MODEL_LICENSE:-$ROOT/third_party/qwen2.5-1.5b-instruct-q4_k_m/LICENSE}"
+
 # Disable caches that can retain the signing configuration and its passwords.
 "$ROOT/gradlew" -p "$ROOT" --no-daemon --no-configuration-cache \
   :composeApp:bundleRelease :composeApp:assembleRelease \
   "-PVEZUNA_VERSION_CODE=${VEZUNA_VERSION_CODE}" \
-  "-PVEZUNA_VERSION_NAME=${VEZUNA_VERSION_NAME}"
+  "-PVEZUNA_VERSION_NAME=${VEZUNA_VERSION_NAME}" \
+  "-PVEZUNA_MODEL_SOURCE=${VEZUNA_MODEL_SOURCE}" \
+  "-PVEZUNA_MODEL_METADATA=${VEZUNA_MODEL_METADATA}" \
+  "-PVEZUNA_MODEL_LICENSE=${VEZUNA_MODEL_LICENSE}"
 
 python3 "$ROOT/tools/release/check_android_native.py" \
   "$ROOT/composeApp/build/outputs/bundle/release/composeApp-release.aab"

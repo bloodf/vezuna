@@ -1336,6 +1336,14 @@
         "android"
       ],
       "sha256": "789714a9076571c580cf531bdcebec776a4d889c12c3c1108adafc6e4338710a"
+    },
+    {
+      "path": "third_party/qwen2.5-1.5b-instruct-q4_k_m/LICENSE",
+      "component": "Qwen2.5-1.5B-Instruct-GGUF (Play Asset Delivery pack vezuna_ai)",
+      "platforms": [
+        "android"
+      ],
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
     }
   ],
   "outputs": {

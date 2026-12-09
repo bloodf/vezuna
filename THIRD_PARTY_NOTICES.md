@@ -73,12 +73,14 @@ The owner's statement that the artwork is original and owner-licensable was not 
 
 ## Models
 
-The repository ships no model. `ModelCatalog.unconfigured()` is empty. Model packs are meant to arrive through Play Asset Delivery or Apple-hosted assets and be verified by SHA-256. Anyone who adds a pack must:
+The repository commits no model binaries (`.gitignore` excludes `models/` and `model_asset_pack/src/main/assets/`). Model packs are delivered through Play Asset Delivery (`vezuna_ai`) or Apple-hosted assets and verified by SHA-256. Anyone who adds or updates a pack must:
 
 1. Record the model name, upstream URL, exact revision, license, and conversion/quantization source in the release notes.
 2. Keep the model's license text and any required attribution with the distributed pack.
 3. Check use restrictions. A GGUF conversion can carry terms from the base model and from the converter.
 4. Not commit the file. `.gitignore` excludes `models/`.
+
+The Android Play Asset Delivery pack `vezuna_ai` is configured for `Qwen2.5-1.5B-Instruct-Q4_K_M` (`qwen2.5-1.5b-instruct-q4_k_m.gguf`), verified against the [official Qwen GGUF repository](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9). Its 1,117,320,736 bytes and SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` match the publisher's LFS metadata. The repository declares Apache-2.0, and the pinned license text (SHA-256 `832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e`) and staging metadata are tracked under `third_party/qwen2.5-1.5b-instruct-q4_k_m/`. Physical-device inference and Play delivery validation remain part of the per-RC checklist (`docs/DEVICE_VALIDATION.md`).
 
 The local `models/qwen2.5-0.5b-instruct-q4_k_m.gguf` was verified on 2026-10-31 against the [official Qwen GGUF repository](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67). Its 491,400,032 bytes and SHA-256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db` match the publisher's LFS metadata. The repository declares Apache-2.0. The pinned license text and provenance are in `third_party/qwen2.5-0.5b-instruct-q4_k_m/`. The publisher's model card does not identify an individual converter commit.
 

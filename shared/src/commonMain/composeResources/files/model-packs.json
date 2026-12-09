@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "modelId": "qwen2.5-1.5b-instruct-q4_k_m",
+    "displayName": "Qwen 2.5 1.5B Instruct (Q4_K_M)",
+    "fileName": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "androidAssetPackId": "vezuna_ai",
+    "iosAssetPackId": null,
+    "sizeBytes": 1117320736,
+    "minimumRamBytes": 4000000000,
+    "maximumContextLength": 4096,
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+  }
+]
