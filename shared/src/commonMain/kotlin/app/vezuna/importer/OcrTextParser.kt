@@ -131,6 +131,7 @@ object OcrTextParser {
         if (!validAnalyte(name) || NUMBER_UNIT_AT_END.containsMatchIn(name)) return null
         val unit = match.groupValues[4].replace('μ', 'µ')
         val value = canonicalNumber(match.groupValues[3], unit)
+        if (value.toDoubleOrNull()?.isFinite() != true) return null
         return ParsedOcrMeasurement(name, value, unit, parseReference(match.groupValues[5], unit), date, rawToken = ambiguousToken(match.groupValues[3], unit))
     }
 
@@ -147,7 +148,9 @@ object OcrTextParser {
             val prefix = line.substring(0, unitMatch.range.first).trimEnd()
             val numberMatch = NUMBER_AT_END.find(prefix) ?: return@forEach
             val unit = unitMatch.groupValues[1].replace('μ', 'µ')
-            candidates += NumberUnit(numberMatch, unitMatch, canonicalNumber(numberMatch.groupValues[1], unit), unit)
+            val value = canonicalNumber(numberMatch.groupValues[1], unit)
+            if (value.toDoubleOrNull()?.isFinite() != true) return@forEach
+            candidates += NumberUnit(numberMatch, unitMatch, value, unit)
         }
         if (candidates.isEmpty()) return null
         val first = candidates.first()
@@ -211,8 +214,8 @@ object OcrTextParser {
         val references = mutableListOf<FoundReference>()
         RANGE.findAll(text).forEach { match ->
             val rangeUnit = match.groupValues[3].ifBlank { resultUnit }
-            val lower = numericValue(match.groupValues[1], rangeUnit)
-            val upper = numericValue(match.groupValues[2], rangeUnit)
+            val lower = numericValue(match.groupValues[1], rangeUnit) ?: return@forEach
+            val upper = numericValue(match.groupValues[2], rangeUnit) ?: return@forEach
             if (lower <= upper) {
                 val unit = match.groupValues[3].ifBlank { null }?.replace('μ', 'µ')
                 references += FoundReference(ReferenceRange(lower, upper, match.value.trim(), unit), match.range.first, unit)
@@ -221,7 +224,7 @@ object OcrTextParser {
         THRESHOLD.findAll(text).forEach { match ->
             if (references.any { match.range.first >= it.start && match.range.last <= it.start + it.range.text.orEmpty().length - 1 }) return@forEach
             val operator = folded(match.groupValues[1])
-            val value = numericValue(match.groupValues[2], match.groupValues[3].ifBlank { resultUnit })
+            val value = numericValue(match.groupValues[2], match.groupValues[3].ifBlank { resultUnit }) ?: return@forEach
             val unit = match.groupValues[3].ifBlank { null }?.replace('μ', 'µ')
             val upperBound = operator.startsWith("inferior") || operator.startsWith("menor") || operator.startsWith("ate") ||
                 operator.startsWith("no maximo") || operator.startsWith("<") || operator.startsWith("≤")
@@ -235,7 +238,7 @@ object OcrTextParser {
         return references.sortedBy { it.start }
     }
 
-    private fun numericValue(raw: String, unit: String): Double = canonicalNumber(raw, unit).toDouble().also { require(it.isFinite()) }
+    private fun numericValue(raw: String, unit: String): Double? = canonicalNumber(raw, unit).toDoubleOrNull()?.takeIf(Double::isFinite)
 
     private fun extractConfidentDate(line: String): Pair<String, Instant?> {
         TRAILING_DATE.find(line)?.let { match ->

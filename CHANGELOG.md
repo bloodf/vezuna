@@ -25,6 +25,7 @@ Current state of the working tree (`versionName` 1.0, `versionCode` 1):
 
 ### Changed
 
+- Hardened OCR numeric overflow parsing, medication refill integer overflow clamping, analyte conversion/unit-normalization finiteness, and large-value duplicate fingerprinting with edge-case unit test coverage.
 - Configured Android on-device AI model catalog (`model-packs.json`) and Play Asset Delivery pack (`vezuna_ai`) for `Qwen2.5-1.5B-Instruct-Q4_K_M` (Apache-2.0, ~1.12 GB) with Android load admission and `scripts/build-android.sh` model staging defaults.
 - Updated `com.llamatik:core` to `2.6.0`, Gradle wrapper to `9.9.3`, and `androidx.lifecycle:lifecycle-runtime-ktx` to `2.11.1`, with refreshed runtime license inventories and notices.
 - Reminder privacy is available from More even before any medications are added.

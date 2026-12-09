@@ -76,7 +76,8 @@ object MedicationSupplies {
     fun refilled(medication: Medication, events: List<DoseEvent>, added: Int, now: Instant): MedicationSupply {
         require(added > 0)
         val supply = requireNotNull(medication.supply)
-        return supply.copy(unitsOnHand = (remaining(medication, events) ?: 0) + added, countedAt = now)
+        val next = ((remaining(medication, events) ?: 0).toLong() + added.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return supply.copy(unitsOnHand = next, countedAt = now)
     }
 
     /**

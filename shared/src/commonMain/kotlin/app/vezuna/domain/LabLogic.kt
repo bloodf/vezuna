@@ -33,7 +33,9 @@ object UnitNormalizer {
         require(value.isFinite()) { "Lab value must be finite" }
         val key = unit.trim().lowercase().replace(" ", "")
         val scale = units[key] ?: return NormalizedQuantity(value, unit.trim())
-        return NormalizedQuantity(value * scale.factor, scale.unit)
+        val scaled = value * scale.factor
+        require(scaled.isFinite()) { "Lab value must be finite" }
+        return NormalizedQuantity(scaled, scale.unit)
     }
 
     fun areComparable(first: LabObservation, second: LabObservation): Boolean =
@@ -110,12 +112,16 @@ object ClinicalDuplicateDetector {
             ).joinToString("|")
         }
         val normalized = UnitNormalizer.normalize(observation.normalizedValue, observation.normalizedUnit)
-        val canonicalValue = (normalized.value * 1_000_000_000).roundToLong()
+        val canonicalValue = if (abs(normalized.value) <= 9_000_000_000.0) {
+            (normalized.value * 1_000_000_000).roundToLong().toString()
+        } else {
+            normalized.value.toString()
+        }
         return listOf(
             observation.profileId,
             UnitNormalizer.canonicalTestCode(observation.testCode),
             observation.collectedAt.toString(),
-            canonicalValue.toString(),
+            canonicalValue,
             UnitNormalizer.normalize(1.0, normalized.unit).unit,
         ).joinToString("|")
     }

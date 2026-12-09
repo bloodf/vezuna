@@ -73,12 +73,13 @@ object AnalyteConversions {
 
     /** The same quantity in every other unit that has a cited factor; empty when none. */
     fun alternatives(testCode: String, value: Double, unit: String): List<ConvertedQuantity> {
+        if (!value.isFinite()) return emptyList()
         val code = UnitNormalizer.canonicalTestCode(testCode)
         val key = unitKey(unit)
         return table.filter { code in it.aliases }.mapNotNull { entry ->
             when (key) {
-                unitKey(entry.fromUnit) -> ConvertedQuantity(value * entry.factor, entry.toUnit, entry.factor, entry.source)
-                unitKey(entry.toUnit) -> ConvertedQuantity(value / entry.factor, entry.fromUnit, 1.0 / entry.factor, entry.source)
+                unitKey(entry.fromUnit) -> (value * entry.factor).takeIf(Double::isFinite)?.let { ConvertedQuantity(it, entry.toUnit, entry.factor, entry.source) }
+                unitKey(entry.toUnit) -> (value / entry.factor).takeIf(Double::isFinite)?.let { ConvertedQuantity(it, entry.fromUnit, 1.0 / entry.factor, entry.source) }
                 else -> null
             }
         }
