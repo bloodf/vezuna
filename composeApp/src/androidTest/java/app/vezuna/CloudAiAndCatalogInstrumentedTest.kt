@@ -13,6 +13,8 @@ import app.vezuna.llm.AndroidModelLoadAdmission
 import app.vezuna.llm.CloudAiConfig
 import app.vezuna.llm.CloudAiConfigStore
 import app.vezuna.llm.CloudHealthLlm
+import app.vezuna.llm.CloudModelCatalogFetcher
+import app.vezuna.llm.CloudModelTier
 import app.vezuna.llm.CloudProvider
 import app.vezuna.llm.HealthPrompt
 import app.vezuna.llm.InstalledModelManager
@@ -255,6 +257,69 @@ class CloudAiAndCatalogInstrumentedTest {
         } finally {
             runCatching { manager.unload() }
             tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun cloudModelFetcherListsModelsOverRealAndroidHttpStack() = runBlocking {
+        val capturedRequestLine = AtomicReference<String?>(null)
+        val capturedAuth = AtomicReference<String?>(null)
+        val serverReady = CountDownLatch(1)
+        val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+        val port = server.localPort
+        val serverThread = Thread {
+            serverReady.countDown()
+            runCatching {
+                server.accept().use { socket ->
+                    socket.soTimeout = 10_000
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                    capturedRequestLine.set(reader.readLine())
+                    var line = reader.readLine()
+                    while (!line.isNullOrEmpty()) {
+                        if (line.startsWith("Authorization:", ignoreCase = true)) {
+                            capturedAuth.set(line.substringAfter(":").trim())
+                        }
+                        line = reader.readLine()
+                    }
+                    val responseBody = """{"data":[{"id":"gemma-4-e2b"},{"id":"claude-haiku-4-5"},{"id":"o3-pro"}]}"""
+                    val responseBytes = responseBody.toByteArray(Charsets.UTF_8)
+                    val out = socket.getOutputStream()
+                    out.write(
+                        (
+                            "HTTP/1.1 200 OK\r\n" +
+                                "Content-Type: application/json\r\n" +
+                                "Content-Length: ${responseBytes.size}\r\n" +
+                                "Connection: close\r\n\r\n"
+                            ).toByteArray(Charsets.UTF_8),
+                    )
+                    out.write(responseBytes)
+                    out.flush()
+                }
+            }
+        }
+        serverThread.start()
+        assertTrue("Loopback models server failed to start", serverReady.await(5, TimeUnit.SECONDS))
+
+        try {
+            val token = "device-models-token-77"
+            val models = withTimeout(15_000) {
+                withContext(Dispatchers.IO) {
+                    CloudModelCatalogFetcher.fetchModels(
+                        provider = CloudProvider.CUSTOM,
+                        apiKey = token,
+                        customEndpointUrl = "http://127.0.0.1:$port/v1/chat/completions",
+                    )
+                }
+            }
+            assertEquals("GET /v1/models HTTP/1.1", capturedRequestLine.get())
+            assertEquals("Bearer $token", capturedAuth.get())
+            assertEquals(3, models.size)
+            assertEquals(CloudModelTier.FAST, models.first { it.id == "claude-haiku-4-5" }.tier)
+            assertEquals(CloudModelTier.REASONING, models.first { it.id == "o3-pro" }.tier)
+            println("CLOUD_AI_FETCH_MODELS_ANDROID_PASSED count=${models.size}")
+        } finally {
+            runCatching { server.close() }
+            serverThread.join(2_000)
         }
     }
 }

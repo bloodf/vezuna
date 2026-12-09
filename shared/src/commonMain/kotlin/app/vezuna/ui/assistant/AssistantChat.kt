@@ -5,6 +5,8 @@ import app.vezuna.ui.components.returnFocusAfter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.input.ImeAction
 import app.vezuna.domain.ChatMessage
 import app.vezuna.domain.ConfirmationStatus
 import app.vezuna.llm.AiBackendMode
+import app.vezuna.llm.AiTaskType
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.resolve
 import app.vezuna.localization.vitaText
@@ -68,6 +72,7 @@ import vezuna.shared.generated.resources.ill_model_download
  * On-device assistant. Optional: records, backups and exports never depend on it. Without a model catalog the
  * truthful unavailable state is shown. Only confirmed records the user selected enter the model context.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AssistantChat(ctx: RouteContext) {
     val state = ctx.state
@@ -122,7 +127,7 @@ internal fun AssistantChat(ctx: RouteContext) {
                     GroupedRows {
                         ListRow(
                             title = when {
-                                cloudActive && cloudReady -> vitaText(L10nKey.CLOUD_AI_ACTIVE_BADGE, cloudConfig.provider.displayName, cloudConfig.activeModel)
+                                cloudActive && cloudReady -> vitaText(L10nKey.CLOUD_AI_ACTIVE_BADGE, cloudConfig.provider.displayName, cloudConfig.modelForTask(cloudConfig.activeTask))
                                 cloudActive -> vitaText(L10nKey.CLOUD_AI_CONFIGURE)
                                 readyModelId != null -> vitaText(L10nKey.MODEL_READY)
                                 catalogState.selectedModelId != null -> vitaText(L10nKey.MODEL_SELECTED_NOT_LOADED)
@@ -136,6 +141,21 @@ internal fun AssistantChat(ctx: RouteContext) {
                             leadingIcon = Res.drawable.ic_chip,
                             onClick = { ctx.navigate(AppScreen.Models) },
                         )
+                    }
+                    val cloudStore = controller.cloudAi
+                    if (cloudActive && cloudReady && cloudStore != null) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+                            verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+                        ) {
+                            AiTaskType.entries.forEach { task ->
+                                FilterChip(
+                                    selected = cloudConfig.activeTask == task,
+                                    onClick = { ctx.scope.launch { cloudStore.save(cloudConfig.copy(activeTask = task)) } },
+                                    label = { Text(vitaText(taskTitleKey(task))) },
+                                )
+                            }
+                        }
                     }
                     SectionHeading(vitaText(L10nKey.RECORDS_IN_CONTEXT))
                     Text(vitaText(L10nKey.RECORDS_SELECTED, state.selectedObservationIds.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

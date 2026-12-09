@@ -1,10 +1,14 @@
 package app.vezuna
 
 import app.vezuna.llm.AiBackendMode
+import app.vezuna.llm.AiTaskType
 import app.vezuna.llm.CloudAiConfig
 import app.vezuna.llm.CloudAiConfigStore
 import app.vezuna.llm.CloudHealthLlm
 import app.vezuna.llm.CloudHttpResponse
+import app.vezuna.llm.CloudModelCatalogFetcher
+import app.vezuna.llm.CloudModelInfo
+import app.vezuna.llm.CloudModelTier
 import app.vezuna.llm.CloudProvider
 import app.vezuna.llm.HealthPrompt
 import app.vezuna.llm.ModelCatalog
@@ -272,5 +276,142 @@ class CloudAiAndMultiModelTest {
         assertEquals(1, catalog.forPlatform(ModelPlatform.ANDROID).packs.size)
         assertEquals(1, catalog.forPlatform(ModelPlatform.IOS).packs.size)
         assertEquals("Apache-2.0", catalog.packs.single().licenseLabel)
+    }
+
+    @Test
+    fun cloudModelFetcherDerivesEndpointsForAllProviders() {
+        assertEquals("https://api.anthropic.com/v1/models", CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.ANTHROPIC))
+        assertEquals("https://api.openai.com/v1/models", CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.OPENAI))
+        assertEquals(
+            "https://openrouter.ai/api/v1/models",
+            CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.CUSTOM, "https://openrouter.ai/api/v1/chat/completions"),
+        )
+        assertEquals(
+            "http://localhost:11434/v1/models",
+            CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.CUSTOM, "http://localhost:11434/v1/chat/completions/"),
+        )
+        assertEquals(
+            "https://example.com/v1/models",
+            CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.CUSTOM, "https://example.com/v1/models"),
+        )
+        assertEquals(
+            "https://example.com/v1/models",
+            CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.CUSTOM, "https://example.com/v1"),
+        )
+        assertEquals("", CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.CUSTOM, "   "))
+    }
+
+    @Test
+    fun cloudModelFetcherParsesAnthropicAndFiltersOpenAiNonChatModels() = runTest {
+        var capturedUrl = ""
+        var capturedHeaders = emptyMap<String, String>()
+
+        val anthropicModels = CloudModelCatalogFetcher.fetchModels(
+            provider = CloudProvider.ANTHROPIC,
+            apiKey = "sk-ant-fetch-test",
+            httpGet = { url, headers ->
+                capturedUrl = url
+                capturedHeaders = headers
+                CloudHttpResponse(
+                    statusCode = 200,
+                    body = """{"data":[
+                        {"id":"claude-haiku-4-5","display_name":"Claude Haiku 4.5"},
+                        {"id":"claude-sonnet-4-6","display_name":"Claude Sonnet 4.6"},
+                        {"id":"claude-opus-4-6","display_name":"Claude Opus 4.6"},
+                        {"id":"claude-sonnet-4-6","display_name":"Duplicate"}
+                    ]}""",
+                )
+            },
+        )
+        assertEquals("https://api.anthropic.com/v1/models", capturedUrl)
+        assertEquals("sk-ant-fetch-test", capturedHeaders["x-api-key"])
+        assertEquals("2023-06-01", capturedHeaders["anthropic-version"])
+        assertEquals(3, anthropicModels.size)
+        assertEquals(CloudModelTier.BALANCED, anthropicModels.first { it.id == "claude-sonnet-4-6" }.tier)
+        assertEquals(CloudModelTier.REASONING, anthropicModels.first { it.id == "claude-opus-4-6" }.tier)
+        assertEquals(CloudModelTier.FAST, anthropicModels.first { it.id == "claude-haiku-4-5" }.tier)
+
+        val openaiModels = CloudModelCatalogFetcher.fetchModels(
+            provider = CloudProvider.OPENAI,
+            apiKey = "sk-openai-fetch-test",
+            httpGet = { url, headers ->
+                capturedUrl = url
+                capturedHeaders = headers
+                CloudHttpResponse(
+                    statusCode = 200,
+                    body = """{"data":[
+                        {"id":"gpt-4.1-mini"},
+                        {"id":"gpt-4.1"},
+                        {"id":"o4-mini"},
+                        {"id":"o3"},
+                        {"id":"whisper-1"},
+                        {"id":"tts-1-hd"},
+                        {"id":"dall-e-3"},
+                        {"id":"text-embedding-3-large"}
+                    ]}""",
+                )
+            },
+        )
+        assertEquals("https://api.openai.com/v1/models", capturedUrl)
+        assertEquals("Bearer sk-openai-fetch-test", capturedHeaders["Authorization"])
+        assertEquals(setOf("gpt-4.1-mini", "gpt-4.1", "o4-mini", "o3"), openaiModels.map { it.id }.toSet())
+        assertEquals(CloudModelTier.REASONING, openaiModels.first { it.id == "o3" }.tier)
+        assertEquals(CloudModelTier.FAST, openaiModels.first { it.id == "gpt-4.1-mini" }.tier)
+    }
+
+    @Test
+    fun cloudModelFetcherMapsErrorsWithoutLeakingApiKey() = runTest {
+        val secret = "sk-ant-fetch-secret-999"
+        for ((status, expected) in listOf(
+            401 to L10nKey.CLOUD_AI_AUTH_FAILED,
+            403 to L10nKey.CLOUD_AI_AUTH_FAILED,
+            429 to L10nKey.CLOUD_AI_RATE_LIMITED,
+            500 to L10nKey.CLOUD_AI_FETCH_MODELS_FAILED,
+        )) {
+            val err = assertFailsWith<VitaMessageException> {
+                CloudModelCatalogFetcher.fetchModels(
+                    provider = CloudProvider.ANTHROPIC,
+                    apiKey = secret,
+                    httpGet = { _, _ -> CloudHttpResponse(status, """{"error":"$secret"}""") },
+                )
+            }
+            assertEquals(expected, err.userText.key)
+            assertFalse((err.message ?: "").contains(secret))
+        }
+    }
+
+    @Test
+    fun cloudAiConfigAutoAssignsAndRoutesPerTaskModelByProvider() = runTest {
+        val fetched = listOf(
+            CloudModelInfo("claude-sonnet-4-6", "Claude Sonnet 4.6", CloudModelTier.BALANCED),
+            CloudModelInfo("claude-opus-4-6", "Claude Opus 4.6", CloudModelTier.REASONING),
+            CloudModelInfo("claude-haiku-4-5", "Claude Haiku 4.5", CloudModelTier.FAST),
+        )
+        val base = CloudAiConfig(
+            mode = AiBackendMode.CLOUD,
+            provider = CloudProvider.ANTHROPIC,
+            anthropicApiKey = "sk-ant-task-test",
+            consentAccepted = true,
+        )
+        val assigned = base.withAutoAssignedTasks(fetched)
+        assertEquals("claude-haiku-4-5", assigned.modelForTask(AiTaskType.QUICK_CHAT))
+        assertEquals("claude-opus-4-6", assigned.modelForTask(AiTaskType.LAB_ANALYSIS))
+        assertEquals("claude-sonnet-4-6", assigned.modelForTask(AiTaskType.DOCUMENT_SUMMARY))
+
+        // Switching to OpenAI keeps OpenAI's defaults instead of leaking Anthropic model IDs.
+        val asOpenAi = assigned.copy(provider = CloudProvider.OPENAI)
+        assertEquals(CloudProvider.OPENAI.defaultModel, asOpenAi.modelForTask(AiTaskType.LAB_ANALYSIS))
+
+        // CloudHealthLlm sends the model assigned to activeTask.
+        var sentModel = ""
+        val llm = CloudHealthLlm(
+            configProvider = { assigned.copy(activeTask = AiTaskType.LAB_ANALYSIS) },
+            http = { _, _, body ->
+                sentModel = Json.parseToJsonElement(body).jsonObject["model"]?.jsonPrimitive?.content.orEmpty()
+                CloudHttpResponse(200, """{"content":[{"type":"text","text":"Deep lab review."}]}""")
+            },
+        )
+        assertEquals("Deep lab review.", llm.generateStream(samplePrompt).toList().joinToString(""))
+        assertEquals("claude-opus-4-6", sentModel)
     }
 }

@@ -25,17 +25,37 @@ actual suspend fun postCloudJson(
     headers: Map<String, String>,
     body: String,
     timeoutMs: Long,
+): CloudHttpResponse = executeIosCloudHttp("POST", url, headers, body, timeoutMs)
+
+@OptIn(ExperimentalForeignApi::class)
+actual suspend fun getCloudJson(
+    url: String,
+    headers: Map<String, String>,
+    timeoutMs: Long,
+): CloudHttpResponse = executeIosCloudHttp("GET", url, headers, null, timeoutMs)
+
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun executeIosCloudHttp(
+    method: String,
+    url: String,
+    headers: Map<String, String>,
+    body: String?,
+    timeoutMs: Long,
 ): CloudHttpResponse {
     require(isAllowedCloudEndpoint(url)) { "Cloud API endpoint must use HTTPS (or localhost)." }
     val nsUrl = NSURL.URLWithString(url.trim()) ?: throw IllegalArgumentException("Invalid Cloud API URL")
     val request = NSMutableURLRequest.requestWithURL(nsUrl).apply {
-        setHTTPMethod("POST")
+        setHTTPMethod(method)
         setTimeoutInterval(timeoutMs.toDouble() / 1000.0)
-        setValue("application/json; charset=utf-8", forHTTPHeaderField = "Content-Type")
         setValue("application/json", forHTTPHeaderField = "Accept")
+        if (body != null) {
+            setValue("application/json; charset=utf-8", forHTTPHeaderField = "Content-Type")
+        }
         headers.forEach { (k, v) -> setValue(v, forHTTPHeaderField = k) }
-        val bytes = body.encodeToByteArray()
-        setHTTPBody(bytes.toNSData())
+        if (body != null) {
+            val bytes = body.encodeToByteArray()
+            setHTTPBody(bytes.toNSData())
+        }
     }
     val session = NSURLSession.sessionWithConfiguration(NSURLSessionConfiguration.ephemeralSessionConfiguration())
     return suspendCancellableCoroutine { cont ->

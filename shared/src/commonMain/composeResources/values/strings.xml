@@ -1473,4 +1473,22 @@ iOS: %2$s</string>
     <string name="cloud_ai_privacy_note">Sends selected records to %1$s with your key.</string>
     <string name="cloud_ai_configure">Models &amp; APIs</string>
     <string name="model_download_verified">Download model</string>
+    <string name="cloud_ai_fetch_models">Fetch models</string>
+    <string name="cloud_ai_fetching_models">Loading models…</string>
+    <string name="cloud_ai_models_loaded">%1$s models loaded</string>
+    <string name="cloud_ai_fetch_models_failed">Could not load models. Check your key or URL.</string>
+    <string name="cloud_ai_task_models_title">Models by task</string>
+    <string name="cloud_ai_task_quick">Quick Q&amp;A</string>
+    <string name="cloud_ai_task_quick_sub">Fast everyday answers</string>
+    <string name="cloud_ai_task_analysis">Lab analysis</string>
+    <string name="cloud_ai_task_analysis_sub">Deeper trends and comparisons</string>
+    <string name="cloud_ai_task_summary">Summaries</string>
+    <string name="cloud_ai_task_summary_sub">Clear recaps of reports</string>
+    <string name="cloud_ai_picker_title">Choose a model</string>
+    <string name="cloud_ai_picker_search">Search models</string>
+    <string name="cloud_ai_tier_all">All</string>
+    <string name="cloud_ai_tier_fast">Fast</string>
+    <string name="cloud_ai_tier_balanced">Balanced</string>
+    <string name="cloud_ai_tier_reasoning">Deep</string>
+    <string name="cloud_ai_auto_assign">Auto-pick by task</string>
 </resources>

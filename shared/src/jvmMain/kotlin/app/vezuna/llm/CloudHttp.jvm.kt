@@ -14,23 +14,41 @@ actual suspend fun postCloudJson(
     headers: Map<String, String>,
     body: String,
     timeoutMs: Long,
+): CloudHttpResponse = executeCloudHttp("POST", url, headers, body, timeoutMs)
+
+actual suspend fun getCloudJson(
+    url: String,
+    headers: Map<String, String>,
+    timeoutMs: Long,
+): CloudHttpResponse = executeCloudHttp("GET", url, headers, null, timeoutMs)
+
+private suspend fun executeCloudHttp(
+    method: String,
+    url: String,
+    headers: Map<String, String>,
+    body: String?,
+    timeoutMs: Long,
 ): CloudHttpResponse = withContext(Dispatchers.IO) {
     require(isAllowedCloudEndpoint(url)) { "Cloud API endpoint must use HTTPS (or localhost)." }
     val connection = (URL(url.trim()).openConnection() as HttpURLConnection).apply {
-        requestMethod = "POST"
+        requestMethod = method
         instanceFollowRedirects = false
         connectTimeout = minOf(timeoutMs, 30_000L).toInt()
         readTimeout = timeoutMs.toInt()
-        doOutput = true
-        setRequestProperty("Content-Type", "application/json; charset=utf-8")
         setRequestProperty("Accept", "application/json")
+        if (body != null) {
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        }
         headers.forEach { (k, v) -> setRequestProperty(k, v) }
     }
     try {
         currentCoroutineContext().ensureActive()
-        val payload = body.encodeToByteArray()
-        connection.setFixedLengthStreamingMode(payload.size)
-        connection.outputStream.use { it.write(payload) }
+        if (body != null) {
+            val payload = body.encodeToByteArray()
+            connection.setFixedLengthStreamingMode(payload.size)
+            connection.outputStream.use { it.write(payload) }
+        }
         currentCoroutineContext().ensureActive()
         val status = connection.responseCode
         val stream = if (status in 200..299) connection.inputStream else (connection.errorStream ?: connection.inputStream)
