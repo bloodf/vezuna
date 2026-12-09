@@ -25,6 +25,8 @@ Current state of the working tree (`versionName` 1.0, `versionCode` 1):
 
 ### Changed
 
+- Reminder privacy is available from More even before any medications are added.
+- Report PDF reading progress and honor cancellation while reading embedded text.
 - Android imports stop reading a source after the 64 MiB limit plus one byte.
 - Group filtered confirmed lab results by report in the Records results view.
 - PDF reports show their export date in the first-page header as well as the footer.
