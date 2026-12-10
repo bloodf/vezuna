@@ -36,6 +36,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 
 sealed interface ModelPackLoadState {
@@ -215,8 +216,14 @@ class PlayAssetPackLoader internal constructor(
                 if (code in listOf(301, 302, 303, 307, 308)) {
                     val next = conn.getHeaderField("Location") ?: failNative(NativeKey.MODEL_DELIVERY_FAILED)
                     conn.disconnect()
-                    require(next.startsWith("https://") && ++redirects <= 5) { "Unsafe or excessive redirect" }
-                    currentUrl = next
+                    val resolved = URI(currentUrl).resolve(next)
+                    require(
+                        resolved.scheme.equals("https", ignoreCase = true) &&
+                            resolved.userInfo == null &&
+                            !resolved.host.isNullOrBlank() &&
+                            ++redirects <= 5,
+                    ) { "Unsafe or excessive redirect" }
+                    currentUrl = resolved.toString()
                     continue
                 }
                 if (code !in 200..299) failNative(NativeKey.MODEL_DELIVERY_FAILED)

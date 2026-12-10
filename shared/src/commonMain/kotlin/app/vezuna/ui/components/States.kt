@@ -93,10 +93,9 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
     ) {
-        Image(
-            painterResource(illustration),
-            contentDescription = null,
-            modifier = Modifier.gentleFloat().widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp),
+        AnimatedIllustration(
+            illustration,
+            modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp),
         )
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         Text(body, style = MaterialTheme.typography.bodyLarge, color = bodyColor, textAlign = TextAlign.Center)

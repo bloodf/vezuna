@@ -172,7 +172,7 @@ fun CategoryPanel(
     val body: @Composable () -> Unit = {
         Box(Modifier.fillMaxWidth()) {
             illustration?.takeIf { decorativeArtShown() }?.let {
-                Image(painterResource(it), contentDescription = null, modifier = Modifier.align(Alignment.TopEnd).size(width = 120.dp, height = 90.dp))
+                AnimatedIllustration(it, modifier = Modifier.align(Alignment.TopEnd).size(width = 120.dp, height = 90.dp))
             }
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm), content = content)
         }

@@ -56,6 +56,7 @@ import app.vezuna.platform.currentInstant
 import app.vezuna.ui.AppScreen
 import app.vezuna.ui.Category
 import app.vezuna.ui.VezunaTokens
+import app.vezuna.ui.components.AnimatedIllustration
 import app.vezuna.ui.components.CategoryPanel
 import app.vezuna.ui.components.GroupedRows
 import app.vezuna.ui.components.ListRow
@@ -156,7 +157,7 @@ private fun Preparing(profileName: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
         ) {
-            Image(painterResource(Res.drawable.ill_processing), contentDescription = null, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth())
+            AnimatedIllustration(Res.drawable.ill_processing, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth())
             CircularProgressIndicator(Modifier.size(40.dp))
             Text(vitaText(L10nKey.EXPORT_PREPARING_TITLE), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Text(vitaText(L10nKey.EXPORT_PREPARING_BODY, profileName), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
@@ -171,7 +172,7 @@ private fun EmptyExport(ctx: RouteContext, data: ProfileData, options: ExportOpt
     val unreviewed = options.unreviewedCount(data)
     ScreenColumn {
         CategoryPanel(Category.RECORDS) {
-            Image(painterResource(Res.drawable.ill_record_empty), contentDescription = null, modifier = Modifier.widthIn(max = 200.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
+            AnimatedIllustration(Res.drawable.ill_record_empty, modifier = Modifier.widthIn(max = 200.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
             Text(vitaText(L10nKey.EXPORT_EMPTY_TITLE), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Text(if (unreviewed > 0) vitaPlural(L10nKey.EXPORT_EMPTY_UNREVIEWED, unreviewed) else vitaText(L10nKey.EXPORT_EMPTY_BODY), style = MaterialTheme.typography.bodyLarge)
             if (unreviewed > 0) {

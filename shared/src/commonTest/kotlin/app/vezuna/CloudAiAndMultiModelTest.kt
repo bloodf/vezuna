@@ -50,6 +50,43 @@ class CloudAiAndMultiModelTest {
         assertFalse(isAllowedCloudEndpoint("ftp://api.openai.com/v1/chat/completions"))
         assertFalse(isAllowedCloudEndpoint("https://api.openai.com/v1/chat\ncompletions"))
         assertFalse(isAllowedCloudEndpoint("https://"))
+        // Security regression checks: userinfo, backslash, fragment, bad port, and subdomain spoofing bypasses.
+        assertFalse(isAllowedCloudEndpoint("http://localhost:80@evil.com/v1/chat/completions"))
+        assertFalse(isAllowedCloudEndpoint("http://[::1]@evil.com/v1/chat/completions"))
+        assertFalse(isAllowedCloudEndpoint("https://user:pass@api.openai.com/v1/chat/completions"))
+        assertFalse(isAllowedCloudEndpoint("http://localhost\\@evil.com/v1/chat/completions"))
+        assertFalse(isAllowedCloudEndpoint("http://localhost#evil.com"))
+        assertFalse(isAllowedCloudEndpoint("http://localhost:99999/v1/chat/completions"))
+        assertFalse(isAllowedCloudEndpoint("http://127.0.0.1.evil.com/v1/chat/completions"))
+    }
+
+    @Test
+    fun cloudAiRejectsCrlfHeaderInjectionInApiKey() = runTest {
+        val injectedKey = "sk-ant-valid\r\nX-Injected: evil"
+        val llm = CloudHealthLlm(
+            configProvider = {
+                CloudAiConfig(
+                    mode = AiBackendMode.CLOUD,
+                    provider = CloudProvider.ANTHROPIC,
+                    anthropicApiKey = injectedKey,
+                    consentAccepted = true,
+                )
+            },
+            http = { _, _, _ -> error("must not call network") },
+        )
+        val chatErr = assertFailsWith<VitaMessageException> { llm.generateStream(samplePrompt).toList() }
+        assertEquals(L10nKey.CLOUD_AI_AUTH_FAILED, chatErr.userText.key)
+        assertFalse((chatErr.message ?: "").contains("X-Injected"))
+
+        val fetchErr = assertFailsWith<VitaMessageException> {
+            CloudModelCatalogFetcher.fetchModels(
+                provider = CloudProvider.OPENAI,
+                apiKey = injectedKey,
+                httpGet = { _, _ -> error("must not call network") },
+            )
+        }
+        assertEquals(L10nKey.CLOUD_AI_AUTH_FAILED, fetchErr.userText.key)
+        assertFalse((fetchErr.message ?: "").contains("X-Injected"))
     }
 
     @Test

@@ -9,3 +9,5 @@ iosApp/SharedBridge/ComposeBridge.kt:UIApplication.sharedApplication.openURL(
 shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:NSMutableURLRequest
 shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:NSURLSession
 shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:NSURLSessionConfiguration
+shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:NSURLRequest
+shared/src/iosMain/kotlin/app/vezuna/llm/CloudHttp.ios.kt:URLSession

@@ -1,5 +1,6 @@
 package app.vezuna.ui.entry
 
+import app.vezuna.ui.components.AnimatedIllustration
 import app.vezuna.ui.components.clearOfNavigationBar
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -180,7 +181,7 @@ private fun Reading(fileName: String, page: Int, pageCount: Int, onCancel: (() -
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
         ) {
-            Image(painterResource(Res.drawable.ill_processing), contentDescription = null, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
+            AnimatedIllustration(Res.drawable.ill_processing, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
             Text(vitaText(L10nKey.ENTRY_READING_TITLE), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Text(fileName, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text(vitaText(L10nKey.ENTRY_READING_BODY), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)

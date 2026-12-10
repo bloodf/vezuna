@@ -43,6 +43,7 @@ import app.vezuna.security.VaultFailure
 import app.vezuna.security.VaultState
 import app.vezuna.ui.components.DestructiveButton
 import app.vezuna.ui.components.VezunaSheet
+import app.vezuna.ui.components.AnimatedIllustration
 import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.StatusKind
@@ -156,7 +157,7 @@ fun VaultRecoveryScreen(
                     verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Image(painterResource(Res.drawable.ill_file_error), contentDescription = null, modifier = Modifier.widthIn(max = 200.dp).fillMaxWidth().heightIn(max = 150.dp))
+                    AnimatedIllustration(Res.drawable.ill_file_error, modifier = Modifier.widthIn(max = 200.dp).fillMaxWidth().heightIn(max = 150.dp))
                     Text(vitaText(failure.explanation()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
                     SecurityNotice(vitaText(L10nKey.VAULT_RECOVERY_KEPT_NOTE), StatusKind.INFO)
                     if (restoreFailed) SecurityNotice(vitaText(L10nKey.BACKUP_RESTORE_FAILED_AFTER_RESET), StatusKind.ERROR)

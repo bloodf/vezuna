@@ -8,13 +8,17 @@ import platform.Foundation.NSData
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequest
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
+import platform.Foundation.NSURLSessionTask
+import platform.Foundation.NSURLSessionTaskDelegateProtocol
 import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
 import platform.Foundation.setValue
+import platform.darwin.NSObject
 import platform.posix.memcpy
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -57,7 +61,11 @@ private suspend fun executeIosCloudHttp(
             setHTTPBody(bytes.toNSData())
         }
     }
-    val session = NSURLSession.sessionWithConfiguration(NSURLSessionConfiguration.ephemeralSessionConfiguration())
+    val session = NSURLSession.sessionWithConfiguration(
+        configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration(),
+        delegate = NoRedirectDelegate,
+        delegateQueue = null,
+    )
     return suspendCancellableCoroutine { cont ->
         val task = session.dataTaskWithRequest(request) { data, response, error ->
             if (error != null) {
@@ -76,6 +84,19 @@ private suspend fun executeIosCloudHttp(
         }
         cont.invokeOnCancellation { task.cancel() }
         task.resume()
+    }
+}
+
+private object NoRedirectDelegate : NSObject(), NSURLSessionTaskDelegateProtocol {
+    override fun URLSession(
+        session: NSURLSession,
+        task: NSURLSessionTask,
+        willPerformHTTPRedirection: NSHTTPURLResponse,
+        newRequest: NSURLRequest,
+        completionHandler: (NSURLRequest?) -> Unit,
+    ) {
+        // Never follow redirects so Authorization / x-api-key headers cannot be forwarded to another host.
+        completionHandler(null)
     }
 }
 

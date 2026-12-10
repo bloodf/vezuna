@@ -52,6 +52,7 @@ import app.vezuna.localization.formatUiDate
 import app.vezuna.localization.vitaText
 import app.vezuna.security.PassphraseStrengthLevel
 import app.vezuna.ui.VezunaTokens
+import app.vezuna.ui.components.AnimatedIllustration
 import app.vezuna.ui.components.decorativeArtShown
 import app.vezuna.ui.components.StatusKind
 import app.vezuna.ui.vita
@@ -85,7 +86,7 @@ internal fun SecurityHero(illustration: DrawableResource, title: String, body: S
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
     ) {
-        Image(painterResource(illustration), contentDescription = null, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
+        AnimatedIllustration(illustration, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         body?.let { Text(it, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }

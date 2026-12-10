@@ -224,6 +224,7 @@ class CloudHealthLlm(
         if (model.isBlank()) failMessage(L10nKey.CLOUD_AI_NOT_CONFIGURED)
         val apiKey = config.activeApiKey
         if (!config.hasRequiredCredentials) failMessage(L10nKey.CLOUD_AI_KEY_REQUIRED)
+        if (!isSafeHeaderValue(apiKey)) failMessage(L10nKey.CLOUD_AI_AUTH_FAILED)
 
         val (headers, payload) = when (config.provider) {
             CloudProvider.ANTHROPIC -> mapOf(
@@ -362,6 +363,7 @@ object CloudModelCatalogFetcher {
         if (!isAllowedCloudEndpoint(endpoint)) failMessage(L10nKey.CLOUD_AI_INVALID_ENDPOINT)
         val trimmedKey = apiKey.trim()
         if (provider != CloudProvider.CUSTOM && trimmedKey.isEmpty()) failMessage(L10nKey.CLOUD_AI_KEY_REQUIRED)
+        if (!isSafeHeaderValue(trimmedKey)) failMessage(L10nKey.CLOUD_AI_AUTH_FAILED)
 
         val headers = when (provider) {
             CloudProvider.ANTHROPIC -> mapOf(
@@ -419,3 +421,5 @@ object CloudModelCatalogFetcher {
         CloudModelTier.FAST -> 2
     }
 }
+
+private fun isSafeHeaderValue(value: String): Boolean = value.none { it.code < 0x20 || it.code == 0x7F }

@@ -43,6 +43,7 @@ import app.vezuna.ui.AppScreen
 import app.vezuna.ui.Category
 import app.vezuna.ui.CollectionDateField
 import app.vezuna.ui.VezunaTokens
+import app.vezuna.ui.components.AnimatedIllustration
 import app.vezuna.ui.components.EmptyState
 import app.vezuna.ui.components.FocusedTaskScaffold
 import app.vezuna.ui.components.GroupedRows
@@ -207,7 +208,7 @@ private fun ReviewComplete(count: Int, onRecords: () -> Unit, onImport: () -> Un
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
         ) {
-            Image(painterResource(Res.drawable.ill_success), contentDescription = null, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
+            AnimatedIllustration(Res.drawable.ill_success, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
             Text(vitaText(L10nKey.ENTRY_REVIEW_COMPLETE), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Text(vitaPlural(L10nKey.ENTRY_RESULTS_CONFIRMED, count), style = MaterialTheme.typography.titleMedium.tabular(), textAlign = TextAlign.Center)
         }

@@ -53,6 +53,7 @@ import app.vezuna.ui.AppController
 import app.vezuna.ui.AppScreen
 import app.vezuna.ui.nav.NativeActions
 import app.vezuna.ui.VezunaTokens
+import app.vezuna.ui.components.AnimatedIllustration
 import app.vezuna.ui.components.LabeledField
 import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.TertiaryButton
@@ -182,7 +183,7 @@ internal fun WelcomeScreen(ctx: RouteContext, onStart: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.routeFocus().semantics { heading() },
             )
-            Image(painterResource(Res.drawable.ill_records), contentDescription = null, modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth().heightIn(max = 220.dp))
+            AnimatedIllustration(Res.drawable.ill_records, modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth().heightIn(max = 220.dp))
             Text(vitaText(L10nKey.WELCOME_BODY), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd)) {
                 PrimaryButton(vitaText(L10nKey.ONBOARDING_DONE), onStart, Modifier.fillMaxWidth(), container = roles.headerAction, content = roles.onHeaderAction)
@@ -217,7 +218,7 @@ internal fun FirstProfileScreen(ctx: RouteContext, onBack: () -> Unit, onDone: (
             shape = RoundedCornerShape(bottomStart = VezunaTokens.SheetRadius, bottomEnd = VezunaTokens.SheetRadius),
         ) {
             Box {
-                if (decorativeArtShown()) Image(painterResource(Res.drawable.ill_foliage), contentDescription = null, modifier = Modifier.align(Alignment.BottomEnd).width(132.dp).heightIn(max = 104.dp))
+                if (decorativeArtShown()) AnimatedIllustration(Res.drawable.ill_foliage, modifier = Modifier.align(Alignment.BottomEnd).width(132.dp).heightIn(max = 104.dp))
                 Column(Modifier.statusBarsPadding().padding(start = VezunaTokens.Gutter, end = VezunaTokens.SpaceMd, top = VezunaTokens.SpaceXs, bottom = VezunaTokens.SpaceLg)) {
                     IconButton(onClick = onBack, modifier = Modifier.size(VezunaTokens.TouchTarget)) {
                         Icon(painterResource(Res.drawable.ic_back), contentDescription = vitaText(L10nKey.NAVIGATE_BACK))

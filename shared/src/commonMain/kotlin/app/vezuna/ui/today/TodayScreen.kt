@@ -47,6 +47,7 @@ import app.vezuna.ui.AppScreen
 import app.vezuna.ui.AppUiState
 import app.vezuna.ui.Category
 import app.vezuna.ui.VezunaTokens
+import app.vezuna.ui.components.AnimatedIllustration
 import app.vezuna.ui.components.CategoryPanel
 import app.vezuna.ui.components.EmptyState
 import app.vezuna.ui.components.GroupedRows
@@ -237,7 +238,7 @@ private fun RecentRecords(ctx: RouteContext, data: ProfileData) {
 private fun TodayEmpty(ctx: RouteContext) {
     CategoryPanel(Category.RECORDS) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd)) {
-            Image(painterResource(Res.drawable.ill_record_empty), contentDescription = null, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
+            AnimatedIllustration(Res.drawable.ill_record_empty, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
             Text(vitaText(L10nKey.TODAY_EMPTY_TITLE), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Text(vitaText(L10nKey.TODAY_EMPTY_BODY), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             PrimaryButton(

@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import app.vezuna.ui.components.singleWordAutoSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,33 +20,43 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -50,11 +64,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.vezuna.ui.components.LocalFoliageGustTrigger
+import app.vezuna.ui.components.pressScale
 import app.vezuna.data.VezunaRepository
 import app.vezuna.llm.InstalledModelManager
 import app.vezuna.llm.LocalHealthChat
@@ -225,6 +245,14 @@ fun VezunaApp(
             reminders = reminders,
             nativeActions = nativeActions,
         )
+        var foliageGustTrigger by remember { mutableIntStateOf(0) }
+        var lastRoot by remember { mutableStateOf(nav.root) }
+        LaunchedEffect(nav.root) {
+            if (nav.root != lastRoot) {
+                lastRoot = nav.root
+                foliageGustTrigger++
+            }
+        }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= VezunaTokens.RailBreakpoint
             Row(Modifier.fillMaxSize()) {
@@ -242,7 +270,10 @@ fun VezunaApp(
                     // The tab bar clears the bottom edge itself; without it, pages keep clear of the navigation bar.
                     val tabBarShown = !wide && nav.isRoot && !state.onboarding
                     val navigationBarHeight = WindowInsets.navigationBars.exclude(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
-                    CompositionLocalProvider(LocalContentBottomInset provides if (tabBarShown) 0.dp else navigationBarHeight) {
+                    CompositionLocalProvider(
+                        LocalContentBottomInset provides if (tabBarShown) 0.dp else navigationBarHeight,
+                        LocalFoliageGustTrigger provides foliageGustTrigger,
+                    ) {
                     Box(Modifier.fillMaxSize().padding(padding).imePadding().then(if (state.onboarding) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier)) {
                         AnimatedContent(
                             targetState = Triple(nav.root, nav.stack.size, nav.current),
@@ -250,14 +281,14 @@ fun VezunaApp(
                                 if (!motionEnabled) {
                                     androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                                 } else if (targetState.first == initialState.first && targetState.second > initialState.second) {
-                                    (slideInHorizontally(tween(VezunaTokens.MotionNormalMs)) { it / 5 } + fadeIn(tween(VezunaTokens.MotionNormalMs))) togetherWith
-                                        (slideOutHorizontally(tween(VezunaTokens.MotionFastMs)) { -it / 8 } + fadeOut(tween(VezunaTokens.MotionFastMs)))
+                                    (slideInHorizontally(tween(220, easing = EaseOutExpo)) { it / 5 } + fadeIn(tween(220, easing = EaseOutExpo))) togetherWith
+                                        (slideOutHorizontally(tween(110)) { -it / 8 } + fadeOut(tween(110)))
                                 } else if (targetState.first == initialState.first && targetState.second < initialState.second) {
-                                    (slideInHorizontally(tween(VezunaTokens.MotionNormalMs)) { -it / 8 } + fadeIn(tween(VezunaTokens.MotionNormalMs))) togetherWith
-                                        (slideOutHorizontally(tween(VezunaTokens.MotionFastMs)) { it / 5 } + fadeOut(tween(VezunaTokens.MotionFastMs)))
+                                    (slideInHorizontally(tween(220, easing = EaseOutExpo)) { -it / 8 } + fadeIn(tween(220, easing = EaseOutExpo))) togetherWith
+                                        (slideOutHorizontally(tween(110)) { it / 5 } + fadeOut(tween(110)))
                                 } else {
-                                    (fadeIn(tween(VezunaTokens.MotionNormalMs)) + slideInVertically(tween(VezunaTokens.MotionNormalMs)) { 18 }) togetherWith
-                                        fadeOut(tween(VezunaTokens.MotionFastMs))
+                                    (fadeIn(tween(220, easing = EaseOutExpo)) + slideInVertically(tween(220, easing = EaseOutExpo)) { 14 }) togetherWith
+                                        fadeOut(tween(110))
                                 }
                             },
                             label = "screen-navigation",
@@ -309,50 +340,107 @@ private fun LoadingIndicator(visible: Boolean, motionEnabled: Boolean, descripti
     }
 }
 
+private val EaseOutExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+/**
+ * Custom Floating Botanical Dock: deep pine sculpted capsule with a fluid, interruptible spring-driven
+ * Mint active indicator (7.73:1+ AAA contrast), tactile press scale, and 56dp accessible tab targets.
+ */
 @Composable
 private fun VezunaNavigationBar(current: Destination, onSelect: (Destination) -> Unit) {
     val motionEnabled = LocalVitaAnimationsEnabled.current
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-        Destination.entries.forEach { destination ->
-            val selected = destination == current
-            val iconScale by animateFloatAsState(
-                targetValue = if (selected && motionEnabled) 1.08f else 1f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                label = "nav-icon-scale",
-            )
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelect(destination) },
-                icon = {
-                    Icon(
-                        painterResource(destination.icon()),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale },
-                    )
-                },
-                // Labels are single words: at large text they shrink to fit one line instead of breaking mid-word
-                // ("Recor/ds"). They still scale with the system text size up to the width each tab has.
-                label = {
-                    Text(
-                        vitaText(destination.label()),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        autoSize = singleWordAutoSize(MaterialTheme.typography.labelSmall.fontSize),
-                        textAlign = TextAlign.Center,
-                        fontWeight = if (destination == current) FontWeight.Bold else FontWeight.Normal,
-                    )
-                },
-                alwaysShowLabel = true,
-                // Selected tab: a filled indicator at 3:1 or more on the bar (pine on light, mint on dark) and a
-                // bold label, so the state never rests on a faint tint.
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.vezuna.onNavIndicator,
-                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                    indicatorColor = MaterialTheme.vezuna.navIndicator,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
+    val roles = MaterialTheme.vezuna
+    val destinations = Destination.entries
+    val selectedIndex = destinations.indexOf(current).coerceAtLeast(0)
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = roles.header,
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp)) {
+                val slotWidth = maxWidth / destinations.size
+                val indicatorOffset by animateDpAsState(
+                    targetValue = slotWidth * selectedIndex,
+                    animationSpec = if (motionEnabled) spring(dampingRatio = 0.82f, stiffness = 460f) else snap(),
+                    label = "dock-indicator",
+                )
+                Box(
+                    Modifier
+                        .offset(x = indicatorOffset)
+                        .width(slotWidth)
+                        .height(56.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(roles.headerAction),
+                )
+                Row(Modifier.fillMaxWidth().selectableGroup()) {
+                    destinations.forEach { destination ->
+                        val selected = destination == current
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected && motionEnabled) 1.07f else 1f,
+                            animationSpec = if (motionEnabled) spring(dampingRatio = 0.72f, stiffness = 460f) else snap(),
+                            label = "dock-icon-scale",
+                        )
+                        val iconLift by animateDpAsState(
+                            targetValue = if (selected && motionEnabled) (-1).dp else 0.dp,
+                            animationSpec = if (motionEnabled) spring(dampingRatio = 0.78f, stiffness = 460f) else snap(),
+                            label = "dock-icon-lift",
+                        )
+                        val contentColor by animateColorAsState(
+                            targetValue = if (selected) roles.onHeaderAction else roles.onHeaderMuted,
+                            animationSpec = if (motionEnabled) tween(160) else snap(),
+                            label = "dock-content-color",
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .pressScale(interactionSource, pressedScale = 0.94f)
+                                .selectable(
+                                    selected = selected,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    role = Role.Tab,
+                                    onClick = { onSelect(destination) },
+                                )
+                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                painterResource(destination.icon()),
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .offset(y = iconLift)
+                                    .graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                            )
+                            Text(
+                                vitaText(destination.label()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = contentColor,
+                                maxLines = 1,
+                                autoSize = singleWordAutoSize(MaterialTheme.typography.labelSmall.fontSize),
+                                textAlign = TextAlign.Center,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
