@@ -6,7 +6,17 @@
   "supportUrl": "https://vezuna.app/support",
   "marketingUrl": "https://vezuna.app",
   "privacyPolicyUrl": "https://vezuna.app/privacy",
-  "priceUsd": "9.99",
+  "priceUsd": "0.00",
+  "assets": {
+    "googlePlay": {
+      "icon": "docs/store/google-play/icon-512x512.png",
+      "locales": ["en-US", "pt-BR", "es-ES"],
+      "featureGraphic": "docs/store/google-play/<locale>/feature-graphic-1024x500.png",
+      "phoneScreenshots": "docs/store/google-play/<locale>/phone/",
+      "tablet7inScreenshots": "docs/store/google-play/<locale>/tablet-7in/",
+      "tablet10inScreenshots": "docs/store/google-play/<locale>/tablet-10in/"
+    }
+  },
   "localizations": {
     "pt-BR": {
       "subtitle": "Seus registros de saúde",

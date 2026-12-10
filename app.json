@@ -3,8 +3,19 @@
     "name": "Vezuna",
     "slug": "vezuna",
     "owner": "bloodf",
+    "icon": "./brand/icons/android/play-store-512.png",
+    "splash": {
+      "image": "./brand/logos/mark-color.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#10373A"
+    },
     "android": {
-      "package": "app.vezuna"
+      "package": "app.vezuna",
+      "adaptiveIcon": {
+        "foregroundImage": "./brand/icons/android/foreground.png",
+        "monochromeImage": "./brand/icons/android/monochrome.png",
+        "backgroundColor": "#10373A"
+      }
     },
     "ios": {
       "bundleIdentifier": "app.vezuna"
