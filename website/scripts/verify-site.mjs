@@ -22,8 +22,8 @@ const fileForUrl = (url) => {
   return join(dist, path.replace(/\/$/, ''), 'index.html');
 };
 const requiredText = {
-  '/': ['Keep your household’s health records on your phone.', 'US$9.99', 'No stable release has been published', 'Android 8.0', 'iOS 18.5', 'does not diagnose', 'no AI features are available', 'android-labs-800.webp'],
-  '/pt-br': ['Guarde os registros de saúde da família no seu celular.', 'US$9,99', 'Nenhuma versão estável foi publicada', 'Não diagnostica'],
+  '/': ['Keep your household’s health records on your phone.', 'US$9.99', 'No stable release has been published', 'Android 8.0', 'iOS 18.5', 'does not diagnose', 'never depend on AI', 'screen-en-today-800.webp', 'screen-en-ai-800.webp'],
+  '/pt-br': ['Guarde os registros de saúde da família no seu celular.', 'US$9,99', 'Nenhuma versão estável foi publicada', 'Não diagnostica', 'screen-pt-today-800.webp', 'screen-pt-ai-800.webp'],
   '/es': ['Guarda los registros de salud de tu familia en tu teléfono.', 'US$9,99', 'No se ha publicado una versión estable', 'No diagnostica'],
   '/docs/developers': ['JDK 17', 'Android SDK API 37', 'iOS 26 SDK', 'EAS Submit', 'app.vezuna'],
   '/docs/privacy-and-data': ['same device key', 'passphrase', 'App lock', 'Denying health permissions', 'Vercel'],
@@ -41,7 +41,8 @@ const requiredText = {
   ],
   '/pt-br/open-source': ['O código do app é MIT', 'Nenhuma versão estável foi publicada'],
   '/es/open-source': ['El código de la app es MIT', 'No se ha publicado ninguna versión estable'],
-  '/screens': ['Every capture on this page came from the real app', 'android-home-800.webp', 'android-labs-800.webp', 'android-settings-800.webp'],
+  '/screens': ['Every capture on this page came from the real app', 'screen-en-today-800.webp', 'screen-en-records-800.webp', 'screen-en-care-800.webp', 'screen-en-trends-800.webp', 'screen-en-ai-800.webp', 'screen-en-dark-800.webp'],
+  '/pt-br/screens': ['Todas as capturas desta página saíram do app real', 'screen-pt-today-800.webp', 'screen-pt-records-800.webp', 'screen-pt-care-800.webp', 'screen-pt-trends-800.webp', 'screen-pt-ai-800.webp', 'screen-pt-dark-800.webp'],
   '/how-it-works': ['A report becomes a record only after you check it', 'twelve characters', '24 MB'],
   '/local-data': ['AES-256', 'Android Keystore', 'CryptoKit', 'INTERNET permission', 'No independent security audit'],
 };

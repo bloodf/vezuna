@@ -15,9 +15,6 @@ const alternates: Alternates = {
   'pt-br': '/pt-br/screens',
   es: '/es/screens',
 };
-// Each capture is cropped differently so the gallery shows three different moments of the app
-// instead of the same framing three times.
-const crops = [0.62, 0.56, 0.56];
 ---
 <BaseLayout locale={locale} title={copy.meta.title} description={copy.meta.description} path={localizedPath(locale, 'screens')} alternates={alternates}>
   <main id="main-content">
@@ -34,9 +31,9 @@ const crops = [0.62, 0.56, 0.56];
           <h2 id="gallery-title">{copy.gallery.title}</h2>
           <p class="section-lead">{copy.gallery.body}</p>
         </header>
-        <div class="gallery">
-          {screens.map((screen, index) => (
-            <Screen screen={screen} crop={crops[index] ?? 0.56} />
+        <div class="gallery gallery--six">
+          {screens.map((screen) => (
+            <Screen screen={screen} />
           ))}
         </div>
       </div>

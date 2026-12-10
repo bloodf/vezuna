@@ -28,9 +28,11 @@ test('marketing avoids unverified commercial promises', () => {
   assert(marketing.includes('does not diagnose'));
 });
 
-test('marketing promises no AI features', () => {
-  assert(marketing.includes('no AI features are available'));
-  assert(!/AI (?:assistant|explains|summar|insight)/i.test(marketing));
+test('marketing keeps AI optional and honest', () => {
+  assert(marketing.includes('never depend on AI'));
+  assert(marketing.includes('Gemma 4 E2B'));
+  assert(marketing.includes('BYOK Cloud AI'));
+  assert(marketing.includes('nunca dependem de IA'));
 });
 
 test('marketing keeps platform and backup facts accurate', () => {
@@ -83,10 +85,9 @@ test('the new pages invent no social proof', () => {
 });
 
 test('the new pages keep the AI boundary honest', () => {
-  assert(pages.includes('no AI feature is available'));
-  assert(/catalog is empty/i.test(pages), 'The empty production model catalog must be stated');
+  assert(pages.includes('AI is never required'), 'Optional AI boundary must be stated');
   assert(pages.includes('never depends on an AI model'), 'Exports and backups must stay independent of a model');
-  assert(!/AI (?:assistant|explains|summar|insight)/i.test(pages));
+  assert(pages.includes('never requires an AI model'), 'Core workflows must work 100% offline without AI');
 });
 
 test('the new pages repeat the verified backup and permission facts', () => {

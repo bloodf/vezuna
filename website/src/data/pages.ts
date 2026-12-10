@@ -11,11 +11,12 @@ import type { Screenshot } from './marketing';
  * - Build requirements come from docs/DEVELOPMENT.md and the developer guide.
  * - Backup passphrase length, backup size limit, and app-lock behaviour come from the
  *   app string catalogs in shared/.../composeResources/values/strings.xml.
- * - The Android manifest removes android.permission.INTERNET from the merged manifest.
+ * - The Android manifest declares android.permission.INTERNET strictly for opt-in verified GGUF model
+ *   downloads and opt-in BYOK Cloud AI API calls; there are no analytics, ads, or publisher servers.
  * - README.md states that paid store distribution and open-source licensing are independent.
  *
- * The pages never promise a published build, a working production AI feature, or a
- * clinical outcome. The production model catalog is empty, so no AI feature is available.
+ * The pages never promise a published store build or a clinical outcome. Optional AI (5-model local GGUF
+ * catalog or opt-in BYOK Cloud AI) is off by default and never required for records, reminders, or exports.
  */
 
 export interface Meta { title: string; description: string }
@@ -157,7 +158,7 @@ export const openSourceCopy: Record<Locale, OpenSourceCopy> = {
       body: 'Open source is a fact about the license. It is not a statement that a finished app is available. These points are still open:',
       items: [
         'No stable release has been published. Signed store builds and store review are still pending, so there are no download links.',
-        'The production model catalog is empty, so no AI feature is available. The inference code is in the repository, but no model pack is configured or delivered.',
+        'Optional AI models (5 verified GGUF packs or opt-in BYOK Cloud AI) are available in development builds, while store model delivery and Llamatik attribution remain tracked release gates.',
         'The attribution and redistribution obligations for the prebuilt native libraries remain unresolved, and they are a release gate.',
         'Physical-device checks for permissions, notification timing, backups, exports, and Health Connect and Apple Health reads are still to be run.',
         'The app stores health records and organizes them. It does not diagnose conditions, recommend treatment, or change doses.',
@@ -264,7 +265,7 @@ export const openSourceCopy: Record<Locale, OpenSourceCopy> = {
       body: 'Código aberto é um fato sobre a licença. Não é a afirmação de que existe um app pronto. Estes pontos seguem abertos:',
       items: [
         'Nenhuma versão estável foi publicada. Builds assinados e a análise das lojas continuam pendentes, então não há links de download.',
-        'O catálogo de modelos em produção está vazio, então nenhum recurso de IA está disponível. O código de inferência está no repositório, mas nenhum pacote de modelo está configurado ou distribuído.',
+        'Modelos de IA opcionais (5 pacotes GGUF verificados ou IA na nuvem BYOK) estão presentes nas builds de desenvolvimento, enquanto a distribuição nas lojas e a atribuição do Llamatik seguem como etapas de release.',
         'As obrigações de atribuição e redistribuição das bibliotecas nativas pré-compiladas continuam sem resolução e são pendência de release.',
         'As checagens em aparelho físico para permissões, horário das notificações, backups, exportações e leitura do Health Connect e do Apple Saúde ainda precisam rodar.',
         'O app guarda e organiza registros de saúde. Ele não diagnostica, não recomenda tratamento e não muda doses.',
@@ -371,7 +372,7 @@ export const openSourceCopy: Record<Locale, OpenSourceCopy> = {
       body: 'Ser código abierto es un hecho sobre la licencia. No es una afirmación de que exista una app terminada. Estos puntos siguen abiertos:',
       items: [
         'No se ha publicado ninguna versión estable. Las compilaciones firmadas y la revisión de las tiendas siguen pendientes, así que no hay enlaces de descarga.',
-        'El catálogo de modelos en producción está vacío, así que no hay ninguna función de IA disponible. El código de inferencia está en el repositorio, pero no hay ningún paquete de modelo configurado ni entregado.',
+        'Los modelos de IA opcionales (5 paquetes GGUF verificados o IA en la nube BYOK) existen en compilaciones de desarrollo, mientras la distribución en tiendas y la atribución de Llamatik siguen como puertas de publicación.',
         'Las obligaciones de atribución y redistribución de las bibliotecas nativas precompiladas siguen sin resolverse y son una pendiente de publicación.',
         'Faltan las comprobaciones en dispositivo físico para permisos, hora de las notificaciones, copias de seguridad, exportaciones y lectura de Health Connect y Apple Salud.',
         'La app guarda y organiza registros de salud. No diagnostica, no recomienda tratamientos y no cambia dosis.',
@@ -407,17 +408,17 @@ export const screensCopy: Record<Locale, ScreensCopy> = {
       body: 'These are emulator captures of the Compose interface, with a fictional household and synthetic records. Nothing here is a mock-up drawn for a website, and nothing shows a published store build.',
     },
     gallery: {
-      title: 'Three screens, and what each one does',
-      body: 'The interface ships in English, Brazilian Portuguese, and Spanish. The captures below were taken with the interface in English, so the labels you see are the English ones.',
+      title: 'Six full screens from the redesigned app',
+      body: 'Full-height captures from an Android device running the synthetic Ana Silva household, showing Living Color cards, Plus Jakarta Sans typography, the frosted glass dock, optional AI models, and Dark mode.',
     },
     limits: {
       title: 'What these captures do not prove',
-      body: 'Screenshots are evidence of an interface, not of a release. These limits are part of the picture.',
+      body: 'Screenshots are evidence of an interface, not of a store release. These limits are part of the picture.',
       items: [
         'They are Android captures from a development build. They are not evidence of iPhone runtime behavior, and a successful simulator build does not establish it.',
         'They are not signed store builds. No stable release has been published, and store review is still open.',
-        'They show records for a fictional profile. No real person, report, or prescription appears in any of them.',
-        'They show no AI feature, because the production model catalog is empty and no model pack is delivered.',
+        'They show records for a fictional household (Ana Silva). No real person, report, or prescription appears in any of them.',
+        'Optional AI screens show the verified on-device catalog with device RAM recommendation. No model weights are committed to git, and AI is never required.',
         'They say nothing about clinical accuracy. Vezuna stores what you confirm; it does not interpret values.',
       ],
     },
@@ -439,17 +440,17 @@ export const screensCopy: Record<Locale, ScreensCopy> = {
       body: 'São capturas de emulador da interface Compose, com uma família fictícia e registros sintéticos. Nada aqui é um desenho feito para o site, e nada mostra uma versão publicada na loja.',
     },
     gallery: {
-      title: 'Três telas e o que cada uma faz',
-      body: 'A interface sai em inglês, português do Brasil e espanhol. As capturas abaixo foram feitas com a interface em inglês, então os rótulos são os em inglês.',
+      title: 'Seis telas completas do app em português',
+      body: 'Capturas inteiras sem cortes feitas em um aparelho Android com a família fictícia Ana Silva, mostrando cartões Living Color, Plus Jakarta Sans, barra de vidro fosco, modelos de IA opcionais e modo escuro.',
     },
     limits: {
       title: 'O que estas capturas não provam',
-      body: 'Capturas de tela são evidência de uma interface, não de um release. Estes limites fazem parte do quadro.',
+      body: 'Capturas de tela são evidência de uma interface, não de um release de loja. Estes limites fazem parte do quadro.',
       items: [
         'São capturas de Android de uma build de desenvolvimento. Não provam o comportamento em runtime no iPhone, e uma build de simulador bem-sucedida não estabelece isso.',
         'Não são builds assinados de loja. Nenhuma versão estável foi publicada, e a análise das lojas continua aberta.',
-        'Mostram registros de um perfil fictício. Nenhuma pessoa, laudo ou prescrição real aparece nelas.',
-        'Não mostram recurso de IA, porque o catálogo de modelos em produção está vazio e nenhum pacote é distribuído.',
+        'Mostram registros de uma família fictícia (Ana Silva). Nenhuma pessoa, laudo ou prescrição real aparece nelas.',
+        'A tela de IA mostra o catálogo local verificado com recomendação de RAM. Nenhum peso de modelo é salvo no git, e a IA nunca é obrigatória.',
         'Não dizem nada sobre acurácia clínica. O Vezuna guarda o que você confirma; ele não interpreta valores.',
       ],
     },
@@ -471,8 +472,8 @@ export const screensCopy: Record<Locale, ScreensCopy> = {
       body: 'Son capturas de emulador de la interfaz Compose, con una familia ficticia y registros sintéticos. Nada de esto es un dibujo hecho para el sitio, y nada muestra una versión publicada en tienda.',
     },
     gallery: {
-      title: 'Tres pantallas y qué hace cada una',
-      body: 'La interfaz se distribuye en inglés, portugués de Brasil y español. Las capturas se hicieron con la interfaz en inglés, así que las etiquetas son las inglesas.',
+      title: 'Seis pantallas completas de la app rediseñada',
+      body: 'Capturas completas desde un dispositivo Android con la familia ficticia Ana Silva, mostrando tarjetas Living Color, barra de vidrio esmerilado, modelos de IA opcionales y modo oscuro.',
     },
     limits: {
       title: 'Lo que estas capturas no demuestran',
@@ -480,8 +481,8 @@ export const screensCopy: Record<Locale, ScreensCopy> = {
       items: [
         'Son capturas de Android de una compilación de desarrollo. No demuestran el comportamiento en runtime en iPhone, y una compilación de simulador correcta no lo establece.',
         'No son compilaciones firmadas de tienda. No se ha publicado ninguna versión estable, y la revisión de tiendas sigue abierta.',
-        'Muestran registros de un perfil ficticio. Ninguna persona, informe o receta real aparece en ellas.',
-        'No muestran ninguna función de IA, porque el catálogo de modelos en producción está vacío y no se entrega ningún paquete.',
+        'Muestran registros de una familia ficticia (Ana Silva). Ninguna persona, informe o receta real aparece en ellas.',
+        'La pantalla de IA muestra el catálogo local verificado con recomendación por RAM. No se incluyen pesos en git y la IA nunca es obligatoria.',
         'No dicen nada sobre exactitud clínica. Vezuna guarda lo que confirmas; no interpreta valores.',
       ],
     },
@@ -563,8 +564,8 @@ export const howItWorksCopy: Record<Locale, HowItWorksCopy> = {
         'It does not read a value and store it without you checking it.',
         'It does not need an account, and it has no Vezuna server.',
         'It does not contain ads, analytics, or telemetry.',
-        'It does not add a network client for health data: the Android manifest removes the INTERNET permission from the merged manifest.',
-        'It does not ship an AI model. The production model catalog is empty, so no AI feature is available.',
+        'It never sends health records in the background: the Android INTERNET permission is used strictly when you opt in to download a verified GGUF model or call your own BYOK Cloud AI provider over HTTPS.',
+        'It never requires an AI model: records, reminders, trends, exports, and backups work 100% offline with AI off.',
       ],
     },
     links: {
@@ -641,8 +642,8 @@ export const howItWorksCopy: Record<Locale, HowItWorksCopy> = {
         'Ele não lê um valor e salva sem você conferir.',
         'Ele não exige conta e não tem servidor do Vezuna.',
         'Ele não tem anúncios, analytics nem telemetria.',
-        'Ele não adiciona cliente de rede para dados de saúde: o manifesto do Android remove a permissão INTERNET do manifesto final.',
-        'Ele não traz modelo de IA. O catálogo de modelos em produção está vazio, então nenhum recurso de IA está disponível.',
+        'Ele nunca envia dados de saúde em segundo plano: a permissão INTERNET no Android é usada estritamente quando você opta por baixar um modelo GGUF verificado ou usar sua própria API BYOK via HTTPS.',
+        'Ele nunca exige modelo de IA: registros, lembretes, tendências, exportações e backups funcionam 100% offline com a IA desativada.',
       ],
     },
     links: {
@@ -719,8 +720,8 @@ export const howItWorksCopy: Record<Locale, HowItWorksCopy> = {
         'No lee un valor y lo guarda sin que tú lo revises.',
         'No pide cuenta y no tiene servidor de Vezuna.',
         'No tiene anuncios, analítica ni telemetría.',
-        'No añade un cliente de red para datos de salud: el manifiesto de Android quita el permiso INTERNET del manifiesto final.',
-        'No incluye un modelo de IA. El catálogo de modelos en producción está vacío, así que no hay ninguna función de IA disponible.',
+        'Nunca envía datos de salud en segundo plano: el permiso INTERNET en Android se usa solo cuando decides descargar un modelo GGUF verificado o conectar tu propia API BYOK por HTTPS.',
+        'Nunca exige un modelo de IA: registros, recordatorios, tendencias, exportaciones y copias funcionan 100% sin conexión con la IA desactivada.',
       ],
     },
     links: {
@@ -774,7 +775,7 @@ export const localDataCopy: Record<Locale, LocalDataCopy> = {
         { term: 'Camera and selected photos', body: 'Needed to import a report from a picture. Records you type by hand work without it.' },
         { term: 'Notifications', body: 'Needed to show medication reminders. The schedule still exists on the phone when permission is denied.' },
         { term: 'Health Connect or Apple Health', body: 'Read-only access to heart rate, steps, and weight. Without it, you enter those values yourself.' },
-        { term: 'What is never asked for', body: 'There is no network client for health data. On Android, the merged manifest keeps the INTERNET permission removed.' },
+        { term: 'Network boundary', body: 'There is no Vezuna server, analytics, or background sync. On Android, the INTERNET permission is declared strictly for opt-in verified GGUF model downloads and opt-in BYOK Cloud AI calls over HTTPS.' },
       ],
     },
     deletion: {
@@ -842,7 +843,7 @@ export const localDataCopy: Record<Locale, LocalDataCopy> = {
         { term: 'Câmera e fotos selecionadas', body: 'Necessárias para importar um laudo de foto. Registros digitados à mão funcionam sem elas.' },
         { term: 'Notificações', body: 'Necessárias para mostrar lembretes de medicamentos. A agenda continua no celular quando a permissão é negada.' },
         { term: 'Health Connect ou Apple Saúde', body: 'Leitura de frequência cardíaca, passos e peso. Sem ela, você digita esses valores.' },
-        { term: 'O que nunca é pedido', body: 'Não existe cliente de rede para dados de saúde. No Android, o manifesto final mantém a permissão INTERNET removida.' },
+        { term: 'Limite de rede', body: 'Não existe servidor do Vezuna, analítica nem sincronização em segundo plano. No Android, a permissão INTERNET existe estritamente para downloads opcionais de modelos GGUF verificados e chamadas opcionais de IA BYOK via HTTPS.' },
       ],
     },
     deletion: {
@@ -910,7 +911,7 @@ export const localDataCopy: Record<Locale, LocalDataCopy> = {
         { term: 'Cámara y fotos seleccionadas', body: 'Necesarios para importar un informe desde una imagen. Los registros escritos a mano funcionan sin ellos.' },
         { term: 'Notificaciones', body: 'Necesarias para mostrar recordatorios de medicamentos. La agenda sigue en el teléfono cuando se deniegan.' },
         { term: 'Health Connect o Apple Salud', body: 'Acceso de solo lectura a frecuencia cardíaca, pasos y peso. Sin él, escribes esos valores.' },
-        { term: 'Lo que nunca se pide', body: 'No hay cliente de red para datos de salud. En Android, el manifiesto final mantiene eliminado el permiso INTERNET.' },
+        { term: 'Límite de red', body: 'No existe servidor de Vezuna, analítica ni sincronización en segundo plano. En Android, el permiso INTERNET se usa estrictamente para descargas opcionales de modelos GGUF verificados y llamadas opcionales de IA BYOK por HTTPS.' },
       ],
     },
     deletion: {
@@ -938,57 +939,120 @@ export const localDataCopy: Record<Locale, LocalDataCopy> = {
   },
 };
 
-/** Gallery entries reuse the three real captures; the crops differ per page so the gallery is not a repeat. */
+/** Full uncropped captures of the redesigned app, localized in English and Brazilian Portuguese. */
 export const galleryScreens: Record<Locale, Screenshot[]> = {
   en: [
     {
-      src: '/assets/android-home',
-      alt: 'Vezuna Today screen for the profile Ana Silva: a next-dose card for Vitamin D with Mark as taken, Skip and Snooze buttons, a 30-day adherence row, and the next reminders listed below.',
-      caption: 'Today. The next dose, three ways to answer it, and recorded doses taken out of recorded completed doses over the last thirty days.',
+      src: '/assets/screen-en-today',
+      label: 'Today',
+      alt: 'Vezuna Today screen for fictional profile Ana Silva: coral Vitamin D next-dose card with Mark as taken, Skip and Snooze buttons, next reminders, pending review banner, and frosted glass dock.',
+      caption: 'Today. Next dose, upcoming reminders, and drafts waiting for review above the frosted glass dock.',
     },
     {
-      src: '/assets/android-labs',
-      alt: 'Vezuna Records screen for Ana Silva: a banner reporting 3 values to review, a search field with filters, a line reading 6 confirmed reports saved on this device, and a list of reports from October 2026.',
-      caption: 'Records. Drafts waiting for review sit above the confirmed reports, in the same list.',
+      src: '/assets/screen-en-records',
+      label: 'Records',
+      alt: 'Vezuna Records screen for Ana Silva: 3 values to review banner, 4 vault documents, allergies, conditions, vaccinations, visits, and search filters.',
+      caption: 'Records. Drafts waiting for review sit above the document vault and structured health history.',
     },
     {
-      src: '/assets/android-settings',
-      alt: 'Vezuna More screen with entries for Profiles, Exports, Backups, Privacy and app lock, Device connections, and Assistant and local models, above a bottom bar of Today, Records, Care, Trends and More.',
-      caption: 'More. Profiles, exports, backups, and the controls that belong to the device rather than to a person.',
+      src: '/assets/screen-en-care',
+      label: 'Care',
+      alt: 'Vezuna Care screen showing today’s Vitamin D schedule, Mark as taken button, alarm settings notice, active medications, and dose history.',
+      caption: 'Care. Daily medication schedules, local reminder controls, and active medication list.',
+    },
+    {
+      src: '/assets/screen-en-trends',
+      label: 'Trends',
+      alt: 'Vezuna Trends screen showing Labs and Device switcher, 3M/6M/1Y/All range pills, and Hemoglobin, Hepatitis B, and LDL cholesterol cards.',
+      caption: 'Trends. Unit-safe lab comparisons alongside Google Health Connect and Apple Health vitals.',
+    },
+    {
+      src: '/assets/screen-en-ai',
+      label: 'AI & Models',
+      alt: 'Vezuna AI models screen highlighting Gemma 4 E2B Flagship with Best for this device badge, 16 GB RAM recommendation, Gemma 3 1B Fast, and Gemma 3 4B Pro.',
+      caption: 'AI & Models. Device-matched verified GGUF catalog with inline download progress and opt-in BYOK Cloud AI.',
+    },
+    {
+      src: '/assets/screen-en-dark',
+      label: 'Dark mode',
+      alt: 'Vezuna Today screen in Deep Pine dark mode with glowing mint frosted glass dock and high-contrast coral Vitamin D dose card.',
+      caption: 'Dark theme. Deep Pine surfaces with the live-blurred dark frosted glass botanical dock.',
     },
   ],
   'pt-br': [
     {
-      src: '/assets/android-home',
-      alt: 'Tela Today do Vezuna para o perfil Ana Silva: cartão Next dose de Vitamin D com os botões Mark as taken, Skip e Snooze, uma linha de adesão de 30 dias e os próximos lembretes.',
-      caption: 'Today. A próxima dose, três formas de responder, e doses registradas como tomadas em relação às doses com registro concluído nos últimos trinta dias.',
+      src: '/assets/screen-pt-today',
+      label: 'Hoje',
+      alt: 'Tela Hoje do Vezuna em português para Ana Silva: cartão coral de próxima dose de Vitamin D com Marcar como tomada, Pular e Adiar 10 min, próximos lembretes e barra de vidro fosco.',
+      caption: 'Hoje. Próxima dose, próximos lembretes e rascunhos aguardando revisão acima da barra de vidro fosco.',
     },
     {
-      src: '/assets/android-labs',
-      alt: 'Tela Records do Vezuna para Ana Silva: aviso de 3 valores para revisar, busca e filtros, a linha 6 confirmed reports salvos neste aparelho e a lista de relatórios de outubro de 2026.',
-      caption: 'Records. Os rascunhos à espera de revisão ficam acima dos relatórios confirmados, na mesma lista.',
+      src: '/assets/screen-pt-records',
+      label: 'Registros',
+      alt: 'Tela Registros do Vezuna em português para Ana Silva: aviso de 3 valores para revisar, cofre de documentos, alergias, condições, vacinas, consultas e busca.',
+      caption: 'Registros. Rascunhos aguardando revisão ficam acima do cofre de documentos e do histórico clínico.',
     },
     {
-      src: '/assets/android-settings',
-      alt: 'Tela More do Vezuna com as entradas Profiles, Exports, Backups, Privacy and app lock, Device connections e Assistant and local models, acima da barra inferior Today, Records, Care, Trends e More.',
-      caption: 'More. Perfis, exportações, backups e os controles que pertencem ao aparelho, não a uma pessoa.',
+      src: '/assets/screen-pt-care',
+      label: 'Cuidados',
+      alt: 'Tela Cuidados do Vezuna em português mostrando a agenda de hoje de Vitamin D, botão Marcar como tomada, medicamentos ativos e histórico de doses.',
+      caption: 'Cuidados. Agenda diária de medicamentos, controles locais de lembretes e lista ativa.',
+    },
+    {
+      src: '/assets/screen-pt-trends',
+      label: 'Tendências',
+      alt: 'Tela Tendências do Vezuna em português com seletor Exames e Aparelho, filtros de período e cartões de Hemoglobina, Hepatite B e LDL.',
+      caption: 'Tendências. Comparações seguras por unidade junto aos dados do Health Connect e Apple Saúde.',
+    },
+    {
+      src: '/assets/screen-pt-ai',
+      label: 'IA e modelos',
+      alt: 'Tela de modelos de IA do Vezuna em português destacando Gemma 4 E2B Flagship com selo Melhor para este aparelho, recomendação de RAM, Gemma 3 1B Fast e Gemma 3 4B Pro.',
+      caption: 'IA e modelos. Catálogo GGUF recomendado para a RAM do aparelho e APIs na nuvem BYOK opcionais.',
+    },
+    {
+      src: '/assets/screen-pt-dark',
+      label: 'Modo escuro',
+      alt: 'Tela Hoje do Vezuna em português no modo escuro Deep Pine com barra flutuante de vidro fosco escuro e indicador menta.',
+      caption: 'Tema escuro. Superfícies Deep Pine com a barra flutuante de vidro fosco escuro.',
     },
   ],
   es: [
     {
-      src: '/assets/android-home',
-      alt: 'Pantalla Today de Vezuna para el perfil Ana Silva: tarjeta Next dose de Vitamin D con los botones Mark as taken, Skip y Snooze, una fila de adherencia de 30 días y los próximos recordatorios.',
-      caption: 'Today. La próxima dosis, tres formas de responder, y dosis registradas como tomadas respecto a las dosis con registro completado en los últimos treinta días.',
+      src: '/assets/screen-en-today',
+      label: 'Today',
+      alt: 'Pantalla Today de Vezuna para Ana Silva con tarjeta coral de Vitamin D, botones Mark as taken, Skip y Snooze, próximos recordatorios y barra de vidrio esmerilado.',
+      caption: 'Today. Próxima dosis, recordatorios y borradores pendientes sobre la barra de vidrio esmerilado.',
     },
     {
-      src: '/assets/android-labs',
-      alt: 'Pantalla Records de Vezuna para Ana Silva: aviso de 3 valores por revisar, búsqueda y filtros, la línea 6 confirmed reports guardados en este dispositivo y la lista de informes de octubre de 2026.',
-      caption: 'Records. Los borradores pendientes de revisión quedan encima de los informes confirmados, en la misma lista.',
+      src: '/assets/screen-en-records',
+      label: 'Records',
+      alt: 'Pantalla Records de Vezuna para Ana Silva con 3 valores por revisar, bóveda de documentos, alergias, condiciones, vacunas y búsqueda.',
+      caption: 'Records. Los borradores por revisar aparecen sobre la bóveda de documentos y el historial.',
     },
     {
-      src: '/assets/android-settings',
-      alt: 'Pantalla More de Vezuna con las entradas Profiles, Exports, Backups, Privacy and app lock, Device connections y Assistant and local models, sobre la barra inferior Today, Records, Care, Trends y More.',
-      caption: 'More. Perfiles, exportaciones, copias de seguridad y los controles que pertenecen al dispositivo y no a una persona.',
+      src: '/assets/screen-en-care',
+      label: 'Care',
+      alt: 'Pantalla Care de Vezuna mostrando la agenda diaria de Vitamin D, botón Mark as taken, medicamentos activos e historial de dosis.',
+      caption: 'Care. Agenda diaria de medicamentos y recordatorios locales.',
+    },
+    {
+      src: '/assets/screen-en-trends',
+      label: 'Trends',
+      alt: 'Pantalla Trends de Vezuna con selector Labs y Device, filtros de período y tarjetas de Hemoglobina, Hepatitis B y LDL.',
+      caption: 'Trends. Comparaciones seguras por unidad y métricas de Health Connect y Apple Salud.',
+    },
+    {
+      src: '/assets/screen-en-ai',
+      label: 'AI & Models',
+      alt: 'Pantalla de modelos de IA destacando Gemma 4 E2B Flagship recomendado para el dispositivo junto a Gemma 3 1B Fast y 4B Pro.',
+      caption: 'IA y modelos. Catálogo GGUF recomendado para tu RAM e IA en la nube BYOK opcional.',
+    },
+    {
+      src: '/assets/screen-en-dark',
+      label: 'Modo oscuro',
+      alt: 'Pantalla Today de Vezuna en modo oscuro Deep Pine con barra flotante de vidrio esmerilado oscuro.',
+      caption: 'Tema oscuro. Superficies Deep Pine y barra flotante esmerilada.',
     },
   ],
 };

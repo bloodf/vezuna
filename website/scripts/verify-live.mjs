@@ -19,7 +19,8 @@ for (const route of routes) {
   assert(html.includes('<main'), `${route} missing main content`);
   if (['/', '/pt-br', '/es'].includes(route)) {
     assert(html.includes('class="data-map"'), `${route} is missing the privacy data map`);
-    assert(html.includes('android-home-800.webp'), `${route} is missing the real app capture`);
+    const expectedShot = route === '/pt-br' ? 'screen-pt-today-800.webp' : 'screen-en-today-800.webp';
+    assert(html.includes(expectedShot), `${route} is missing the real app capture ${expectedShot}`);
     assert(!/data-health-scene|data-workspace/.test(html), `${route} still contains a discarded scene or simulated workspace`);
     assert(html.includes('price-status'), `${route} is missing the honest availability status`);
   }

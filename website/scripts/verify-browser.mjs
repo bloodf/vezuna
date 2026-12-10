@@ -59,13 +59,13 @@ try {
   await page.goto(origin, { waitUntil: 'networkidle' });
   // Marketing home: real captures only, no fake product UI, honest availability.
   assert.equal(await page.locator('[data-health-scene], [data-workspace]').count(), 0, 'Discarded scene or simulated workspace is still present');
-  assert.equal(await page.locator('.screen img').count(), 3, 'Expected three real app captures');
-  const heroImage = page.locator('.hero .screen img');
+  assert(await page.locator('.screen img').count() >= 6, 'Expected at least six real app captures');
+  const heroImage = page.locator('.hero .hero-device-primary .screen img');
   assert.equal(await heroImage.getAttribute('loading'), 'eager', 'Hero capture must not lazy-load');
   assert((await page.locator('#price').innerText()).includes('US$9.99'));
   assert((await page.locator('.price-status').innerText()).includes('No stable release has been published'));
   assert.equal(await page.locator('#price a[rel="external"]').getAttribute('href'), 'https://github.com/bloodf/vezuna');
-  assert.equal(await page.locator('.data-map tbody tr').count(), 5, 'Privacy data map rows missing');
+  assert.equal(await page.locator('.data-map tbody tr').count(), 6, 'Privacy data map rows missing');
   assert.equal(await page.locator('script[src]:not([src*="pagefind"])').count(), 0, 'Marketing page should ship no external scripts');
 
   const firstFaq = page.locator('.faq-item').first();
@@ -94,6 +94,7 @@ try {
   await page.waitForURL('**/pt-br');
   assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
   assert((await page.locator('h1').innerText()).includes('registros de saúde'));
+  await page.screenshot({ path: 'screenshots/redesign-pt-desktop.png', fullPage: false });
   await page.locator('.language-nav a[href="/es"]').click();
   await page.waitForURL('**/es');
   assert.equal(await page.locator('html').getAttribute('lang'), 'es');
@@ -105,10 +106,10 @@ try {
   assert((await page.locator('.panel--code').innerText()).includes('./gradlew'), 'The open source page is missing the build commands');
   assert((await page.locator('.status-list').innerText()).includes('No stable release has been published'), 'The open source page must state the release status');
   assert.equal(await page.locator('.link-cards a[href="https://github.com/bloodf/vezuna"]').count(), 1, 'The open source page must link the repository');
-  assert((await page.locator('main').innerText()).includes('no AI feature is available'), 'The open source page must state that no AI feature is available');
+  assert((await page.locator('main').innerText()).includes('Optional AI models'), 'The open source page must describe the optional AI status honestly');
 
   await page.goto(`${origin}/screens`, { waitUntil: 'networkidle' });
-  assert.equal(await page.locator('.gallery .screen img').count(), 3, 'The gallery must show the three real captures');
+  assert.equal(await page.locator('.gallery .screen img').count(), 6, 'The gallery must show the six real captures');
   const galleryAlts = await page.locator('.gallery .screen img').evaluateAll((images) => images.map((image) => image.getAttribute('alt') ?? ''));
   assert(galleryAlts.every((alt) => alt.length > 40), `Gallery captures need descriptive alt text: ${galleryAlts.join(' | ')}`);
 

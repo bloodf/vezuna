@@ -10,8 +10,9 @@ const copy = marketingCopy[locale];
 const guide = localizedPath(locale, 'docs/getting-started');
 const privacyDocs = '/docs/privacy-and-data';
 const openSourcePage = localizedPath(locale, 'open-source');
+const screensPage = localizedPath(locale, 'screens');
 const exploreRoutes: Record<string, string> = {
-  screens: localizedPath(locale, 'screens'),
+  screens: screensPage,
   howItWorks: localizedPath(locale, 'how-it-works'),
   localData: localizedPath(locale, 'local-data'),
   openSource: openSourcePage,
@@ -20,22 +21,77 @@ const exploreHref = (key: string) => exploreRoutes[key] ?? guide;
 ---
 <BaseLayout locale={locale} title={copy.meta.title} description={copy.meta.description} path={localizedPath(locale)} alternates={marketingAlternates} marketing>
   <main id="main-content">
-    <section class="hero" aria-labelledby="hero-title">
+    <section class="hero hero--pine" aria-labelledby="hero-title">
+      <svg class="hero-foliage" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
+        <g class="foliage-sway">
+          <path d="M242 240 C225 170 250 96 294 34 C298 112 276 184 242 240 Z" fill="#71E2CC" opacity="0.28" />
+          <path d="M222 240 C178 182 152 118 144 48 C196 98 220 166 222 240 Z" fill="#71E2CC" opacity="0.20" />
+          <path d="M204 240 C150 210 108 176 76 132 C136 144 176 182 204 240 Z" fill="#087F8C" opacity="0.32" />
+          <path d="M262 240 C282 194 304 162 320 138 L320 240 Z" fill="#087F8C" opacity="0.26" />
+          <circle cx="116" cy="94" r="5" fill="#71E2CC" opacity="0.35" />
+          <circle cx="268" cy="54" r="4" fill="#DDF27C" opacity="0.4" />
+        </g>
+      </svg>
       <div class="hero-grid wrap">
         <div class="hero-copy">
           <h1 id="hero-title">{copy.hero.title}</h1>
           <p class="hero-lead">{copy.hero.body}</p>
           <div class="button-row">
-            <a class="button button--primary" href={guide}>{copy.hero.primary}</a>
-            <a class="text-link" href="#price">{copy.hero.secondary}</a>
+            <a class="button button--mint" href={guide}>{copy.hero.primary}</a>
+            <a class="text-link text-link--on-dark" href="#screens">{copy.hero.secondary}</a>
           </div>
-          <dl class="fact-sheet">
+          <dl class="fact-sheet fact-sheet--on-dark">
             {copy.hero.facts.map((fact) => (
               <div><dt>{fact.term}</dt><dd>{fact.value}</dd></div>
             ))}
           </dl>
         </div>
-        <Screen screen={copy.hero.screen} crop={0.62} eager />
+        <div class="hero-devices">
+          <div class="hero-device-primary">
+            <Screen screen={copy.hero.screen} variant="hero" eager />
+          </div>
+          <div class="hero-device-secondary" aria-hidden="true">
+            <Screen screen={copy.hero.darkScreen} variant="compact" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="records" aria-labelledby="bento-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="bento-title">{copy.bento.title}</h2>
+          <p class="section-lead">{copy.bento.body}</p>
+        </header>
+        <div class="bento-grid">
+          {copy.bento.tiles.map((tile) => (
+            <article class={`bento-card bento-card--${tile.category}`}>
+              <span class="bento-tag">{tile.tag}</span>
+              <h3>{tile.title}</h3>
+              <p>{tile.body}</p>
+              <ul class="bento-bullets">
+                {tile.bullets.map((item) => <li>{item}</li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--subtle" id="screens" aria-labelledby="screens-title">
+      <div class="wrap">
+        <header class="section-head section-head--row">
+          <div>
+            <h2 id="screens-title">{copy.gallery.title}</h2>
+            <p class="section-lead">{copy.gallery.body}</p>
+          </div>
+          <a class="text-link" href={screensPage}>{copy.gallery.cta}</a>
+        </header>
+        <div class="screen-showcase">
+          {copy.gallery.screens.map((screen) => (
+            <Screen screen={screen} />
+          ))}
+        </div>
       </div>
     </section>
 
@@ -50,14 +106,45 @@ const exploreHref = (key: string) => exploreRoutes[key] ?? guide;
             ))}
           </ol>
         </div>
-        <Screen screen={copy.how.screen} crop={0.56} />
+        <Screen screen={copy.how.screen} />
       </div>
     </section>
 
-    <section class="band band--subtle" id="records" aria-labelledby="records-title">
+    <section class="band band--subtle" id="ai" aria-labelledby="ai-title">
       <div class="split split--reverse wrap">
         <div class="split-main">
-          <h2 id="records-title">{copy.records.title}</h2>
+          <h2 id="ai-title">{copy.ai.title}</h2>
+          <p class="section-lead">{copy.ai.body}</p>
+          <div class="ai-cards">
+            <article class="ai-card ai-card--local">
+              <h3>{copy.ai.localTitle}</h3>
+              <p>{copy.ai.localBody}</p>
+              <ul class="tick-list">
+                {copy.ai.localPoints.map((pt) => (
+                  <li><span class="tick" aria-hidden="true"></span><span>{pt}</span></li>
+                ))}
+              </ul>
+            </article>
+            <article class="ai-card ai-card--cloud">
+              <h3>{copy.ai.cloudTitle}</h3>
+              <p>{copy.ai.cloudBody}</p>
+              <ul class="tick-list">
+                {copy.ai.cloudPoints.map((pt) => (
+                  <li><span class="tick" aria-hidden="true"></span><span>{pt}</span></li>
+                ))}
+              </ul>
+            </article>
+          </div>
+          <p class="ai-guarantee">{copy.ai.guarantee}</p>
+        </div>
+        <Screen screen={copy.ai.screen} />
+      </div>
+    </section>
+
+    <section class="band band--ruled" aria-labelledby="keeps-title">
+      <div class="split wrap">
+        <div class="split-main">
+          <h2 id="keeps-title">{copy.records.title}</h2>
           <p class="section-lead">{copy.records.body}</p>
           <dl class="ledger">
             {copy.records.items.map((item) => (
@@ -65,7 +152,30 @@ const exploreHref = (key: string) => exploreRoutes[key] ?? guide;
             ))}
           </dl>
         </div>
-        <Screen screen={copy.records.screen} crop={0.56} />
+        <Screen screen={copy.records.screen} />
+      </div>
+    </section>
+
+    <section class="band band--dark" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="privacy-title">{copy.privacy.title}</h2>
+          <p class="section-lead">{copy.privacy.body}</p>
+        </header>
+        <div class="table-scroll" role="region" aria-labelledby="privacy-title" tabindex="0">
+          <table class="data-map">
+            <thead>
+              <tr><th scope="col">{copy.privacy.columns.what}</th><th scope="col">{copy.privacy.columns.where}</th><th scope="col">{copy.privacy.columns.leaves}</th></tr>
+            </thead>
+            <tbody>
+              {copy.privacy.rows.map((row) => (
+                <tr><th scope="row">{row.what}</th><td data-label={copy.privacy.columns.where}>{row.where}</td><td data-label={copy.privacy.columns.leaves}>{row.leaves}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="privacy-note">{copy.privacy.note}</p>
+        <p class="link-row"><a href="/privacy">{copy.privacy.policy}</a><a href={privacyDocs}>{copy.privacy.details}</a></p>
       </div>
     </section>
 
@@ -95,30 +205,7 @@ const exploreHref = (key: string) => exploreRoutes[key] ?? guide;
       </div>
     </section>
 
-    <section class="band band--dark" id="privacy" aria-labelledby="privacy-title">
-      <div class="wrap">
-        <header class="section-head">
-          <h2 id="privacy-title">{copy.privacy.title}</h2>
-          <p class="section-lead">{copy.privacy.body}</p>
-        </header>
-        <div class="table-scroll" role="region" aria-labelledby="privacy-title" tabindex="0">
-          <table class="data-map">
-            <thead>
-              <tr><th scope="col">{copy.privacy.columns.what}</th><th scope="col">{copy.privacy.columns.where}</th><th scope="col">{copy.privacy.columns.leaves}</th></tr>
-            </thead>
-            <tbody>
-              {copy.privacy.rows.map((row) => (
-                <tr><th scope="row">{row.what}</th><td data-label={copy.privacy.columns.where}>{row.where}</td><td data-label={copy.privacy.columns.leaves}>{row.leaves}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p class="privacy-note">{copy.privacy.note}</p>
-        <p class="link-row"><a href="/privacy">{copy.privacy.policy}</a><a href={privacyDocs}>{copy.privacy.details}</a></p>
-      </div>
-    </section>
-
-    <section class="band" id="price" aria-labelledby="price-title">
+    <section class="band band--subtle" id="price" aria-labelledby="price-title">
       <div class="price wrap">
         <p class="price-amount" aria-hidden="true">{copy.price.amount}</p>
         <div class="price-copy">
@@ -133,7 +220,7 @@ const exploreHref = (key: string) => exploreRoutes[key] ?? guide;
       </div>
     </section>
 
-    <section class="band band--subtle" id="faq" aria-labelledby="faq-title">
+    <section class="band" id="faq" aria-labelledby="faq-title">
       <div class="split split--faq wrap">
         <h2 id="faq-title">{copy.faq.title}</h2>
         <div class="faq-list">
