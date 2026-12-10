@@ -49,6 +49,15 @@ The script asks for signing passwords without echoing them. Passwords go to chil
 
 If the environment variable is unset, the script also reads `~/.local/share/vezuna/release/play-licensing-public-key.txt` when present. This local file was populated from Vezuna's Play Console on 2026-10-31. Keep it outside Git.
 
+`pnpm run submit:*` takes the binary path directly. Do not add `--`: pnpm passes it through literally, so `eas submit --path -- file` would receive `--` as the path.
+
+The script is executable (`./scripts/build-android.sh`); `bash scripts/build-android.sh` works too. In shells without a terminal (IDE tasks, agent shells) password prompts cannot run. On macOS, store the passwords once in the login Keychain from your own terminal and the script reads them there when the environment variables are unset:
+
+```sh
+security add-generic-password -a "$USER" -s vezuna-upload-store-password -w
+security add-generic-password -a "$USER" -s vezuna-upload-key-password -w   # only if it differs
+```
+
 For automation, supply all four `VEZUNA_UPLOAD_STORE_FILE`, `VEZUNA_UPLOAD_STORE_PASSWORD`, `VEZUNA_UPLOAD_KEY_ALIAS`, and `VEZUNA_UPLOAD_KEY_PASSWORD` values through the local secret store or CI secret environment. Do not place passwords directly in shell commands. `VEZUNA_VERSION_NAME` and `VEZUNA_VERSION_CODE` have no defaults; the code must increase with every accepted upload.
 
 Outputs: `composeApp/build/outputs/bundle/release/composeApp-release.aab`, `composeApp/build/outputs/apk/release/composeApp-release.apk`.
@@ -135,7 +144,7 @@ Prerequisites: Play Console developer account; app created with package `app.vez
 
 ```sh
 export GOOGLE_SERVICE_ACCOUNT_KEY_PATH=$HOME/play-service-account.json
-pnpm run submit:android -- composeApp/build/outputs/bundle/release/composeApp-release.aab
+pnpm run submit:android composeApp/build/outputs/bundle/release/composeApp-release.aab
 ```
 
 The profile targets the `internal` track with `releaseStatus: draft`; change in `eas.json` when promoting. Do not run the upload command until distribution checks pass and the owner explicitly approves the upload.
@@ -154,7 +163,7 @@ Prerequisites: app record for bundle ID `app.vezuna` in App Store Connect; an Ap
 export ASC_API_KEY_PATH=$HOME/AuthKey_XXXXXXXXXX.p8
 export ASC_API_KEY_ISSUER_ID=...
 export ASC_API_KEY_ID=XXXXXXXXXX
-pnpm run submit:ios -- build/ios/export/Vezuna.ipa
+pnpm run submit:ios build/ios/export/Vezuna.ipa
 ```
 
 The verified App Store Connect app ID `6829336593`, Apple team `AAMZ7ZVM62`, and primary language `pt-BR` are configured in `submit.production.ios`. These are public identifiers, not signing credentials. Contributors distributing an independent app must replace them with their own app and team.

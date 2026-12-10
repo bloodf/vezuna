@@ -44,6 +44,19 @@ if [[ "$MODE" == build ]]; then
   python3 "$ROOT/tools/release/sync_privacy_policy.py" --check
 fi
 
+# Non-interactive fallback: macOS Keychain items created once with
+#   security add-generic-password -a "$USER" -s vezuna-upload-store-password -w
+# (and optionally -s vezuna-upload-key-password). Values never touch argv or logs.
+keychain_secret() {
+  command -v security >/dev/null 2>&1 || return 0
+  security find-generic-password -a "$USER" -s "$1" -w 2>/dev/null || true
+}
+if [[ "$MODE" == build ]]; then
+  VEZUNA_UPLOAD_STORE_PASSWORD="${VEZUNA_UPLOAD_STORE_PASSWORD:-$(keychain_secret vezuna-upload-store-password)}"
+  VEZUNA_UPLOAD_KEY_PASSWORD="${VEZUNA_UPLOAD_KEY_PASSWORD:-$(keychain_secret vezuna-upload-key-password)}"
+  VEZUNA_UPLOAD_KEY_PASSWORD="${VEZUNA_UPLOAD_KEY_PASSWORD:-$VEZUNA_UPLOAD_STORE_PASSWORD}"
+fi
+
 if [[ -z "${VEZUNA_UPLOAD_STORE_PASSWORD:-}" ]]; then
   [[ -t 0 ]] || { echo "Run in your terminal to enter signing passwords." >&2; exit 1; }
   read -r -s -p "Upload keystore password: " VEZUNA_UPLOAD_STORE_PASSWORD

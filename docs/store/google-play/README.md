@@ -16,7 +16,7 @@ Locales: `en-US`, `pt-BR`, `es-ES`.
 
 ## Publishing with Expo / EAS Submit
 
-`eas submit` (`pnpm run submit:android -- composeApp/build/outputs/bundle/release/composeApp-release.aab`) uploads the signed Android App Bundle (`.aab`) configured in `eas.json` and `app.json`. Google Play Console listing graphics (icon, feature graphic, phone and tablet screenshots) are uploaded directly in **Play Console → Grow → Store presence → Main store listing** (or via Fastlane Supply) for each localization.
+`eas submit` (`pnpm run submit:android composeApp/build/outputs/bundle/release/composeApp-release.aab`) uploads the signed Android App Bundle (`.aab`) configured in `eas.json` and `app.json`. Google Play Console listing graphics (icon, feature graphic, phone and tablet screenshots) are uploaded directly in **Play Console → Grow → Store presence → Main store listing** (or via Fastlane Supply) for each localization.
 
 ## Regenerating
 
