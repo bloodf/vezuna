@@ -51,4 +51,37 @@ class NativeHealthBatchTest {
         assertFailsWith<IllegalArgumentException> { invalid.context() }
         assertFailsWith<IllegalArgumentException> { invalid.toBatch() }
     }
+
+    @Test
+    fun ingestsAndTrendsAllAdditionalHealthMetricsWithBoundsValidation() = runTest {
+        val vault = GenerationalMemoryVault()
+        val repository = VaultBackedRepository(vault).also { it.load() }
+        repository.createProfile(Profile("a", "A", createdAt = Instant.fromEpochSeconds(1)))
+        val context = repository.captureVitalsSync()
+        val ts = Instant.parse("2026-11-01T10:00:00Z").epochSeconds
+        val payload = """{"profileId":"a","generation":${context.generation},"zoneId":"UTC","replaceFromEpochSeconds":$ts,"metrics":[
+            {"recordId":"bp1","kind":"BLOOD_PRESSURE_SYSTOLIC","epochSeconds":$ts,"value":118.0},
+            {"recordId":"bp2","kind":"BLOOD_PRESSURE_DIASTOLIC","epochSeconds":$ts,"value":76.0},
+            {"recordId":"spo2-1","kind":"OXYGEN_SATURATION","epochSeconds":$ts,"value":98.5},
+            {"recordId":"sleep-1","kind":"SLEEP_HOURS","epochSeconds":$ts,"value":7.5},
+            {"recordId":"bad-spo2","kind":"OXYGEN_SATURATION","epochSeconds":$ts,"value":140.0},
+            {"recordId":"unknown-1","kind":"NOT_A_METRIC","epochSeconds":$ts,"value":10.0}
+        ]}"""
+        val native = Json.decodeFromString(NativeHealthBatch.serializer(), payload)
+        val batch = native.toBatch()
+        assertEquals(4, batch.metrics.size)
+        assertEquals(2, batch.skipped)
+        val storedCount = repository.ingestDeviceVitals(native.context(), batch, Instant.parse("2026-11-01T12:00:00Z"))
+        assertEquals(4, storedCount)
+        val vitals = repository.peekProfile("a").vitals
+        val sleepSeries = app.vezuna.domain.trends.VitalTrends.series(
+            app.vezuna.domain.trends.VitalSeriesKind.SLEEP_HOURS,
+            vitals,
+            app.vezuna.domain.trends.TrendRange.All,
+            LocalDate(2026, 11, 1),
+            kotlinx.datetime.TimeZone.UTC,
+        )
+        assertEquals(1, sleepSeries.points.size)
+        assertEquals(7.5, sleepSeries.points.first().value)
+    }
 }

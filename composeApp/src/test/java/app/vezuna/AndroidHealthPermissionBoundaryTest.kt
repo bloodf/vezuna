@@ -63,23 +63,21 @@ class AndroidHealthPermissionBoundaryTest {
     }
 
     @Test
-    fun emptyAndPartialGrantsConsumeRequestAndFreshExplicitRequestSucceeds() {
-        for (denied in listOf(emptySet(), VezunaHealthPermissions.drop(1).toSet())) {
-            val holder = PendingHealthPermissionRequest()
-            val forwarded = mutableListOf<VitalsSyncContext>()
-            val rig = PermissionRig { holder.consume(it, forwarded::add) }
-            holder.store(context)
-            rig.flow.request()
-            rig.deliver(denied)
-            rig.deliver(VezunaHealthPermissions)
-            assertEquals(emptyList(), forwarded)
-            val fresh = context.copy(generation = 18)
-            holder.store(fresh)
-            rig.flow.request()
-            rig.deliver(VezunaHealthPermissions)
-            assertEquals(listOf(fresh), forwarded)
-            assertEquals(listOf(VezunaHealthPermissions, VezunaHealthPermissions), rig.launches)
-        }
+    fun emptyGrantConsumesRequestAndPartialOrFullGrantSucceeds() {
+        val holder = PendingHealthPermissionRequest()
+        val forwarded = mutableListOf<VitalsSyncContext>()
+        val rig = PermissionRig { holder.consume(it, forwarded::add) }
+        holder.store(context)
+        rig.flow.request()
+        rig.deliver(emptySet())
+        rig.deliver(VezunaHealthPermissions)
+        assertEquals(emptyList(), forwarded)
+        val fresh = context.copy(generation = 18)
+        holder.store(fresh)
+        rig.flow.request()
+        rig.deliver(VezunaHealthPermissions.drop(1).toSet())
+        assertEquals(listOf(fresh), forwarded)
+        assertEquals(listOf(VezunaHealthPermissions, VezunaHealthPermissions), rig.launches)
     }
 
     @Test

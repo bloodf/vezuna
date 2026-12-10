@@ -1,6 +1,7 @@
 package app.vezuna.ui.assistant
 
 import app.vezuna.ui.components.clearOfNavigationBar
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import app.vezuna.llm.ModelDownloadStatus
 import app.vezuna.llm.ModelPack
 import app.vezuna.ui.components.SectionHeading
 import app.vezuna.ui.components.TertiaryButton
@@ -113,26 +116,55 @@ internal fun AssistantModels(ctx: RouteContext) {
                 ctx.scope.launch { consumeModelFailure { ctx.controller.modelManager.refresh() } }
             }, enabled = !superseded && !modelState.busy && installingId == null)
             modelState.catalogError?.let { ListRow(it.resolve(), leadingIcon = Res.drawable.ic_info) }
-            if (modelState.busy || installingId != null) ProgressState(vitaText(if (installingId != null) L10nKey.MODEL_INSTALLING else L10nKey.VERIFYING_OR_LOADING_MODEL))
+            if (modelState.busy && installingId == null) ProgressState(vitaText(L10nKey.VERIFYING_OR_LOADING_MODEL))
             if (modelState.catalog.packs.isEmpty() && modelState.catalogError == null) {
                 EmptyState(Res.drawable.ill_model_download, vitaText(L10nKey.NO_STORE_MODEL_PACKS), vitaText(L10nKey.NO_STORE_MODEL_PACKS_EXPLANATION))
             }
-            modelState.catalog.packs.forEach { pack ->
+            val orderedPacks = remember(modelState.catalog.packs, modelState.recommendedModelId, readyModelId) {
+                modelState.catalog.packs.sortedWith(
+                    compareByDescending<ModelPack> { it.modelId == readyModelId }
+                        .thenByDescending { it.modelId == modelState.recommendedModelId },
+                )
+            }
+            val downloadStatus = ctx.modelDownloadStatus
+            orderedPacks.forEach { pack ->
                 val installed = modelState.installed.any { it.pack.modelId == pack.modelId }
                 val loaded = readyModelId == pack.modelId
-                val installing = installingId == pack.modelId
-                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+                val recommended = modelState.recommendedModelId == pack.modelId
+                val activeDownload = when (downloadStatus) {
+                    is ModelDownloadStatus.Checking -> downloadStatus.modelId == null || downloadStatus.modelId == pack.modelId
+                    is ModelDownloadStatus.Downloading -> downloadStatus.modelId == null || downloadStatus.modelId == pack.modelId
+                    is ModelDownloadStatus.WaitingForWifi -> downloadStatus.modelId == null || downloadStatus.modelId == pack.modelId
+                    ModelDownloadStatus.Idle -> false
+                }
+                val installing = installingId == pack.modelId || (installingId == null && activeDownload)
+                Surface(
+                    Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = if (recommended) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                ) {
                     Column(Modifier.padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
                         Text(pack.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
                             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
                         ) {
+                            if (recommended) {
+                                StatusTag(vitaText(L10nKey.MODEL_RECOMMENDED_BADGE), StatusKind.CONFIRMED)
+                            }
                             StatusTag(
                                 vitaText(if (loaded) L10nKey.LOADED else if (installed) L10nKey.MODEL_INSTALLED else L10nKey.MODEL_AVAILABLE),
                                 if (installed) StatusKind.CONFIRMED else StatusKind.INFO,
                             )
                             pack.licenseLabel?.let { StatusTag(it, StatusKind.INFO) }
+                        }
+                        if (recommended && modelState.deviceRamGb != null) {
+                            Text(
+                                vitaText(L10nKey.MODEL_RECOMMENDED_REASON, modelState.deviceRamGb!!),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                         Text(
                             vitaText(L10nKey.MODEL_SIZE_SPEC, pack.sizeBytes / 1_000_000, pack.minimumRamBytes / 1_000_000, pack.maximumContextLength),
@@ -140,7 +172,25 @@ internal fun AssistantModels(ctx: RouteContext) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         when {
-                            installing -> SecondaryButton(vitaText(L10nKey.CANCEL_MODEL_INSTALL), { installJob?.cancel() }, Modifier.fillMaxWidth(), icon = Res.drawable.ic_close)
+                            installing -> {
+                                val pct = (downloadStatus as? ModelDownloadStatus.Downloading)?.progressPercent
+                                val progressLabel = when (downloadStatus) {
+                                    is ModelDownloadStatus.Downloading -> vitaText(L10nKey.MODEL_DOWNLOADING_PERCENT, downloadStatus.progressPercent)
+                                    is ModelDownloadStatus.WaitingForWifi -> vitaText(L10nKey.MODEL_WAITING_WIFI)
+                                    is ModelDownloadStatus.Checking -> vitaText(L10nKey.MODEL_INSTALLING)
+                                    ModelDownloadStatus.Idle -> vitaText(L10nKey.MODEL_VERIFYING)
+                                }
+                                Text(progressLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                if (pct != null) {
+                                    LinearProgressIndicator(
+                                        progress = { (pct / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                }
+                                SecondaryButton(vitaText(L10nKey.CANCEL_MODEL_INSTALL), { installJob?.cancel() }, Modifier.fillMaxWidth(), icon = Res.drawable.ic_close)
+                            }
                             !installed && ctx.modelPackLoader != null -> PrimaryButton(
                                 vitaText(if (pack.androidAssetPackId != null) L10nKey.INSTALL_VERIFIED_STORE_PACK else L10nKey.MODEL_DOWNLOAD_VERIFIED),
                                 {

@@ -45,10 +45,13 @@ import app.vezuna.llm.PlayAssetPackLoader
 import app.vezuna.security.BackupService
 import app.vezuna.ui.AppController
 import app.vezuna.data.InMemoryVezunaRepository
+import app.vezuna.llm.AndroidDeviceCapacity
 import app.vezuna.llm.InstalledModelManager
 import app.vezuna.llm.LocalHealthChat
 import app.vezuna.llm.ModelCatalog
+import app.vezuna.llm.ModelPlatform
 import app.vezuna.llm.llamatikLocalLlm
+import app.vezuna.llm.loadBundledModelCatalog
 import app.vezuna.ui.DesignFixture
 import app.vezuna.ui.nav.routeFromName
 import app.vezuna.ui.BackupRecovery
@@ -80,11 +83,12 @@ class AndroidMainActivity : FragmentActivity() {
         val llm = llamatikLocalLlm()
         AppController(
             repository,
-            InstalledModelManager(ModelCatalog.unconfigured(), DesignFixture.NoModelFiles, llm),
+            InstalledModelManager(ModelCatalog.unconfigured(), DesignFixture.NoModelFiles, llm, AndroidDeviceCapacity(this)),
             LocalHealthChat(repository, llm),
         ).also { fixture ->
             lifecycleScope.launch {
                 DesignFixture.installForPreview(repository)
+                fixture.modelManager.configureCatalog { loadBundledModelCatalog(ModelPlatform.ANDROID) }
                 fixture.initialize()
             }
         }
@@ -332,6 +336,7 @@ class AndroidMainActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
+            refreshNotificationAccess()
             mutableMessage.value = nativeMessage(NativeKey.REMINDER_SCHEDULES_ACTIVE)
         }
     }

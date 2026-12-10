@@ -38,8 +38,11 @@ struct HealthImportView: View {
                         LabeledContent(L10n.text(.heart_rate_samples), value: "\(result.heartRate)")
                         LabeledContent(L10n.text(.step_samples), value: "\(result.steps)")
                         LabeledContent(L10n.text(.weight_samples), value: "\(result.weight)")
+                        if result.otherMetrics > 0 {
+                            LabeledContent("+", value: "\(result.otherMetrics)")
+                        }
                         // HealthKit never reveals a read denial: an empty batch is reported as just that.
-                        if result.heartRate + result.steps + result.weight == 0 {
+                        if result.heartRate + result.steps + result.weight + result.otherMetrics == 0 {
                             Text(L10n.text(.health_no_readings))
                         }
                     }
@@ -70,7 +73,7 @@ struct HealthImportView: View {
             try await importer.authorizeReadOnly()
             let batch = try await importer.importRecent()
             result = batch
-            let total = batch.heartRate + batch.steps + batch.weight
+            let total = batch.heartRate + batch.steps + batch.weight + batch.otherMetrics
             AccessibilityNotification.Announcement(
                 total == 0 ? L10n.text(.health_no_readings) : L10n.text(.latest_batch)
             ).post()

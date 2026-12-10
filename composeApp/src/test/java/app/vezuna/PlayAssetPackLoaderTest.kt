@@ -221,7 +221,7 @@ class PlayAssetPackLoaderTest {
         val loader = PlayAssetPackLoader({ manager(recorder, FakeState(AssetPackStatus.WAITING_FOR_WIFI)) }, allowAll)
         val result = async(start = CoroutineStart.UNDISPATCHED) { loader.load(pack) }
         runCurrent()
-        assertEquals(ModelPackLoadState.WaitingForWifi, loader.state.value)
+        assertEquals(ModelPackLoadState.WaitingForWifi(pack.modelId), loader.state.value)
         assertEquals(0, recorder.confirmations.get())
         loader.bindActivity(Activity())
         runCurrent()

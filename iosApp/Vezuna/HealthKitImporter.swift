@@ -6,6 +6,7 @@ struct HealthSampleBatch: Equatable {
     var heartRate = 0
     var steps = 0
     var weight = 0
+    var otherMetrics = 0
 }
 
 protocol HealthImporting {
@@ -45,7 +46,19 @@ final class HealthKitImporter: HealthImporting {
     static let readTypes: Set<HKObjectType> = Set([
         HKObjectType.quantityType(forIdentifier: .heartRate),
         HKObjectType.quantityType(forIdentifier: .stepCount),
-        HKObjectType.quantityType(forIdentifier: .bodyMass)
+        HKObjectType.quantityType(forIdentifier: .bodyMass),
+        HKObjectType.quantityType(forIdentifier: .bloodPressureSystolic),
+        HKObjectType.quantityType(forIdentifier: .bloodPressureDiastolic),
+        HKObjectType.quantityType(forIdentifier: .oxygenSaturation),
+        HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+        HKObjectType.quantityType(forIdentifier: .restingHeartRate),
+        HKObjectType.quantityType(forIdentifier: .bloodGlucose),
+        HKObjectType.quantityType(forIdentifier: .bodyTemperature),
+        HKObjectType.quantityType(forIdentifier: .respiratoryRate),
+        HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
+        HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning),
+        HKObjectType.quantityType(forIdentifier: .height),
+        HKObjectType.quantityType(forIdentifier: .bodyFatPercentage)
     ].compactMap { $0 })
 
     func invalidate() {
@@ -87,10 +100,11 @@ final class HealthKitImporter: HealthImporting {
         async let steps = dailySteps(from: from)
         async let heart = hourlyHeartRate(from: from)
         async let weights = weightSamples(from: weightsFrom)
-        let batch = Payload(profileId: window.profileId, generation: window.generation, zoneId: window.zoneId, replaceFromEpochSeconds: window.replaceFrom, steps: try await steps, heartRate: try await heart, weights: try await weights)
+        async let extra = additionalMetrics(from: from)
+        let batch = Payload(profileId: window.profileId, generation: window.generation, zoneId: window.zoneId, replaceFromEpochSeconds: window.replaceFrom, steps: try await steps, heartRate: try await heart, weights: try await weights, metrics: await extra)
         try checkRequest()
         try await persist(batch)
-        return HealthSampleBatch(heartRate: batch.heartRate.count, steps: batch.steps.count, weight: batch.weights.count)
+        return HealthSampleBatch(heartRate: batch.heartRate.count, steps: batch.steps.count, weight: batch.weights.count, otherMetrics: batch.metrics.count)
     }
 
     struct Payload: Encodable {
@@ -101,10 +115,78 @@ final class HealthKitImporter: HealthImporting {
         let steps: [Steps]
         let heartRate: [Heart]
         let weights: [Weight]
+        let metrics: [Metric]
     }
     struct Steps: Encodable { let dayStartEpochSeconds: Int64; let count: Double }
     struct Heart: Encodable { let startEpochSeconds: Int64; let min: Double; let avg: Double; let max: Double }
     struct Weight: Encodable { let recordId: String; let epochSeconds: Int64; let kg: Double }
+    struct Metric: Encodable { let recordId: String; let kind: String; let epochSeconds: Int64; let value: Double }
+
+    private func quantitySamples(_ identifier: HKQuantityTypeIdentifier, kind: String, unit: HKUnit, multiplier: Double = 1.0, from: Date) async -> [Metric] {
+        guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
+        return await withCheckedContinuation { continuation in
+            let predicate = HKQuery.predicateForSamples(withStart: from, end: nil, options: [])
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 500, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) { _, samples, _ in
+                let mapped = (samples as? [HKQuantitySample] ?? []).map { sample in
+                    Metric(
+                        recordId: sample.uuid.uuidString,
+                        kind: kind,
+                        epochSeconds: Int64(sample.endDate.timeIntervalSince1970),
+                        value: sample.quantity.doubleValue(for: unit) * multiplier
+                    )
+                }
+                continuation.resume(returning: mapped)
+            }
+            store.execute(query)
+        }
+    }
+
+    private func sleepMetrics(from: Date) async -> [Metric] {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
+        return await withCheckedContinuation { continuation in
+            let predicate = HKQuery.predicateForSamples(withStart: from, end: nil, options: [])
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 200, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) { _, samples, _ in
+                let mapped = (samples as? [HKCategorySample] ?? []).compactMap { sample -> Metric? in
+                    let hours = sample.endDate.timeIntervalSince(sample.startDate) / 3600.0
+                    guard hours > 0.05 && hours <= 24.0 else { return nil }
+                    return Metric(recordId: sample.uuid.uuidString, kind: "SLEEP_HOURS", epochSeconds: Int64(sample.endDate.timeIntervalSince1970), value: hours)
+                }
+                continuation.resume(returning: mapped)
+            }
+            store.execute(query)
+        }
+    }
+
+    private func dailySumMetrics(_ identifier: HKQuantityTypeIdentifier, kind: String, unit: HKUnit, from: Date) async -> [Metric] {
+        guard let type = HKObjectType.quantityType(forIdentifier: identifier),
+              let result = try? await collection(type, options: .cumulativeSum, from: from, interval: DateComponents(day: 1)) else { return [] }
+        var out: [Metric] = []
+        result.enumerateStatistics(from: from, to: Date()) { statistics, _ in
+            guard let sum = statistics.sumQuantity() else { return }
+            let ts = Int64(statistics.startDate.timeIntervalSince1970)
+            out.append(Metric(recordId: "\(kind.lowercased())-\(ts)", kind: kind, epochSeconds: ts, value: sum.doubleValue(for: unit)))
+        }
+        return out
+    }
+
+    private func additionalMetrics(from: Date) async -> [Metric] {
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        let mgdl = HKUnit.gramUnit(with: .milli).unitDivided(by: HKUnit.literUnit(with: .deci))
+        var out: [Metric] = []
+        out += await quantitySamples(.bloodPressureSystolic, kind: "BLOOD_PRESSURE_SYSTOLIC", unit: .millimeterOfMercury(), from: from)
+        out += await quantitySamples(.bloodPressureDiastolic, kind: "BLOOD_PRESSURE_DIASTOLIC", unit: .millimeterOfMercury(), from: from)
+        out += await quantitySamples(.oxygenSaturation, kind: "OXYGEN_SATURATION", unit: .percent(), multiplier: 100.0, from: from)
+        out += await sleepMetrics(from: from)
+        out += await quantitySamples(.restingHeartRate, kind: "RESTING_HEART_RATE", unit: bpm, from: from)
+        out += await quantitySamples(.bloodGlucose, kind: "BLOOD_GLUCOSE", unit: mgdl, from: from)
+        out += await quantitySamples(.bodyTemperature, kind: "BODY_TEMPERATURE", unit: .degreeCelsius(), from: from)
+        out += await quantitySamples(.respiratoryRate, kind: "RESPIRATORY_RATE", unit: bpm, from: from)
+        out += await dailySumMetrics(.activeEnergyBurned, kind: "ACTIVE_CALORIES", unit: .kilocalorie(), from: from)
+        out += await dailySumMetrics(.distanceWalkingRunning, kind: "DISTANCE_KM", unit: .meterUnit(with: .kilo), from: from)
+        out += await quantitySamples(.height, kind: "HEIGHT_CM", unit: .meterUnit(with: .centi), from: from)
+        out += await quantitySamples(.bodyFatPercentage, kind: "BODY_FAT_PERCENT", unit: .percent(), multiplier: 100.0, from: from)
+        return out
+    }
 
     private func quantityType(_ identifier: HKQuantityTypeIdentifier) throws -> HKQuantityType {
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { throw HealthImportError.unsupportedType }

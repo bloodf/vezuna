@@ -41,9 +41,9 @@ import java.net.URL
 
 sealed interface ModelPackLoadState {
     data object Idle : ModelPackLoadState
-    data object CheckingAvailability : ModelPackLoadState
-    data class Downloading(val progressPercent: Int) : ModelPackLoadState
-    data object WaitingForWifi : ModelPackLoadState
+    data class CheckingAvailability(val modelId: String? = null) : ModelPackLoadState
+    data class Downloading(val progressPercent: Int, val modelId: String? = null) : ModelPackLoadState
+    data class WaitingForWifi(val modelId: String? = null) : ModelPackLoadState
     data class Ready(val modelId: String) : ModelPackLoadState
     data class Unavailable(val reason: NativeText) : ModelPackLoadState
     data class Failed(val message: NativeText) : ModelPackLoadState
@@ -68,9 +68,11 @@ class PlayAssetPackLoader internal constructor(
     val state: StateFlow<ModelPackLoadState> = mutableState.asStateFlow()
     @Volatile private var activityRef: WeakReference<Activity>? = null
     @Volatile private var session: AssetPackFetchSession? = null
+    @Volatile private var activeModelId: String? = null
 
     /** Returns the pack file location (used in place, no release needed) of the pack file; the model store streams it into private storage. */
     suspend fun load(pack: ModelPack): ModelPackSource? {
+        activeModelId = pack.modelId
         if (!FeatureAccessPolicy.isAllowed(AppFeature.PREMIUM_AI_MODEL, premiumGate.premiumAllowed())) {
             mutableState.value = ModelPackLoadState.Unavailable(nativeMessage(NativeKey.MODEL_PREMIUM_UNAVAILABLE))
             return null
@@ -82,7 +84,7 @@ class PlayAssetPackLoader internal constructor(
             mutableState.value = ModelPackLoadState.Unavailable(nativeMessage(NativeKey.MODEL_PACK_UNAVAILABLE))
             return null
         }
-        mutableState.value = ModelPackLoadState.CheckingAvailability
+        mutableState.value = ModelPackLoadState.CheckingAvailability(pack.modelId)
         return try {
             if (packId != null) {
                 val location = if (downloadUrl == null) {
@@ -110,6 +112,7 @@ class PlayAssetPackLoader internal constructor(
             mutableState.value = ModelPackLoadState.Ready(pack.modelId)
             source
         } catch (error: kotlinx.coroutines.CancellationException) {
+            mutableState.value = ModelPackLoadState.Idle
             throw error
         } catch (error: Throwable) {
             mutableState.value = ModelPackLoadState.Failed(error.toNativeText(NativeKey.MODEL_DELIVERY_FAILED))
@@ -181,17 +184,18 @@ class PlayAssetPackLoader internal constructor(
 
     private fun updateFrom(state: AssetPackState?) {
         if (state == null) return
+        val id = activeModelId
         mutableState.value = when (state.status()) {
-            AssetPackStatus.WAITING_FOR_WIFI -> ModelPackLoadState.WaitingForWifi
+            AssetPackStatus.WAITING_FOR_WIFI -> ModelPackLoadState.WaitingForWifi(id)
             AssetPackStatus.DOWNLOADING,
             AssetPackStatus.TRANSFERRING,
             AssetPackStatus.PENDING,
             -> {
                 val total = state.totalBytesToDownload()
                 val progress = if (total > 0) (state.bytesDownloaded() * 100 / total).toInt().coerceIn(0, 100) else 0
-                ModelPackLoadState.Downloading(progress)
+                ModelPackLoadState.Downloading(progress, id)
             }
-            else -> ModelPackLoadState.CheckingAvailability
+            else -> ModelPackLoadState.CheckingAvailability(id)
         }
     }
 
@@ -230,7 +234,7 @@ class PlayAssetPackLoader internal constructor(
                 val expected = pack.sizeBytes
                 var downloaded = 0L
                 var lastPct = -1
-                mutableState.value = ModelPackLoadState.Downloading(0)
+                mutableState.value = ModelPackLoadState.Downloading(0, pack.modelId)
                 conn.inputStream.use { input ->
                     FileOutputStream(target).use { output ->
                         val buffer = ByteArray(1024 * 256)
@@ -245,7 +249,7 @@ class PlayAssetPackLoader internal constructor(
                             val pct = if (expected > 0) ((downloaded * 100) / expected).toInt().coerceIn(0, 100) else 0
                             if (pct != lastPct) {
                                 lastPct = pct
-                                mutableState.value = ModelPackLoadState.Downloading(pct)
+                                mutableState.value = ModelPackLoadState.Downloading(pct, pack.modelId)
                             }
                         }
                     }

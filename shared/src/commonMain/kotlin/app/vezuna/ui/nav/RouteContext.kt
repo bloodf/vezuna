@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
+import app.vezuna.llm.ModelDownloadStatus
 import app.vezuna.llm.ModelPack
 import app.vezuna.llm.ModelPackSource
 import app.vezuna.ui.AppController
@@ -22,6 +23,7 @@ import app.vezuna.ui.BackupFileAccess
 import app.vezuna.ui.PickedSource
 import app.vezuna.ui.ReminderPlatformState
 import app.vezuna.ui.components.FocusedTaskScaffold
+import app.vezuna.ui.components.LocalContentTopInset
 import app.vezuna.ui.components.RootHeader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -79,6 +81,7 @@ class RouteContext(
     val backupFiles: BackupFileAccess?,
     val reminders: ReminderPlatformState?,
     val nativeActions: NativeActions,
+    val modelDownloadStatus: ModelDownloadStatus = ModelDownloadStatus.Idle,
 ) {
     fun navigate(screen: AppScreen) = controller.navigate(screen)
 
@@ -91,20 +94,37 @@ class RouteContext(
     }
 }
 
-/** Root screen layout: the pine [RootHeader] with the profile switcher, then the screen body. */
+/** Root screen layout: the pine [RootHeader] overlaid above the scrolling screen body. */
 @Composable
 fun RootScaffold(ctx: RouteContext, title: String, subtitle: String? = null, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        RootHeader(
-            title = title,
-            subtitle = subtitle,
-            profiles = ctx.state.profiles,
-            currentProfileId = ctx.state.data?.profile?.profileId,
-            onSwitchProfile = ctx::switchProfile,
-            onManageProfiles = { ctx.navigate(AppScreen.Profiles) },
-            onAddProfile = { ctx.navigate(AppScreen.AddProfile) },
-        )
-        Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { content() }
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        val headerPlaceables = subcompose("header") {
+            RootHeader(
+                title = title,
+                subtitle = subtitle,
+                profiles = ctx.state.profiles,
+                currentProfileId = ctx.state.data?.profile?.profileId,
+                onSwitchProfile = ctx::switchProfile,
+                onManageProfiles = { ctx.navigate(AppScreen.Profiles) },
+                onAddProfile = { ctx.navigate(AppScreen.AddProfile) },
+            )
+        }.map { it.measure(constraints.copy(minHeight = 0)) }
+        val headerHeightDp = (headerPlaceables.maxOfOrNull { it.height } ?: 0).toDp()
+        val bodyPlaceables = subcompose("body") {
+            CompositionLocalProvider(LocalContentTopInset provides headerHeightDp) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                ) {
+                    content()
+                }
+            }
+        }.map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            bodyPlaceables.forEach { it.placeRelative(0, 0, zIndex = 0f) }
+            headerPlaceables.forEach { it.placeRelative(0, 0, zIndex = 1f) }
+        }
     }
 }
 

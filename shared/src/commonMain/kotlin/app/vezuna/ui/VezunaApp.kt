@@ -20,9 +20,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +42,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -50,7 +51,6 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,21 +64,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.vezuna.platform.supportsBackdropBlur
 import app.vezuna.ui.components.LocalFoliageGustTrigger
 import app.vezuna.ui.components.pressScale
 import app.vezuna.data.VezunaRepository
 import app.vezuna.llm.InstalledModelManager
 import app.vezuna.llm.LocalHealthChat
 import app.vezuna.llm.ModelCatalog
+import app.vezuna.llm.ModelDownloadStatus
 import app.vezuna.llm.ModelFileStore
 import app.vezuna.llm.ModelPack
 import app.vezuna.llm.ModelPackSource
@@ -200,6 +219,11 @@ fun VezunaApp(
     reminders: ReminderPlatformState? = null,
     nativeActions: NativeActions = NativeActions(),
     startRoute: AppScreen? = null,
+    nativeNotice: String? = null,
+    nativeError: String? = null,
+    onDismissNativeNotice: () -> Unit = {},
+    nativeBusy: Boolean = false,
+    modelDownloadStatus: ModelDownloadStatus = ModelDownloadStatus.Idle,
 ) {
     val state by controller.state.collectAsState()
     val nav by controller.navigator.state.collectAsState()
@@ -244,6 +268,7 @@ fun VezunaApp(
             backupFiles = backupFiles,
             reminders = reminders,
             nativeActions = nativeActions,
+            modelDownloadStatus = modelDownloadStatus,
         )
         var foliageGustTrigger by remember { mutableIntStateOf(0) }
         var lastRoot by remember { mutableStateOf(nav.root) }
@@ -262,57 +287,98 @@ fun VezunaApp(
                     modifier = Modifier.weight(1f).then(if (wide && !state.onboarding) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier),
                     containerColor = MaterialTheme.colorScheme.background,
                     // The top inset is consumed by RootHeader and FocusedTaskScaffold, whose pine band reaches
-                    // under the status bar. The bottom edge is left to the pages: they draw under the home
-                    // indicator and end their scroll with clearOfNavigationBar().
+                    // under the status bar. The bottom dock floats over edge-to-edge scrolling pages, which clear
+                    // both the dock and home indicator via clearOfNavigationBar().
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                    bottomBar = { if (!wide && nav.isRoot && !state.onboarding) VezunaNavigationBar(nav.root, controller::selectRoot) },
                 ) { padding ->
-                    // The tab bar clears the bottom edge itself; without it, pages keep clear of the navigation bar.
                     val tabBarShown = !wide && nav.isRoot && !state.onboarding
                     val navigationBarHeight = WindowInsets.navigationBars.exclude(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
+                    var dockHeightPx by remember { mutableIntStateOf(0) }
+                    val density = LocalDensity.current
+                    val bottomInset = if (tabBarShown) {
+                        if (dockHeightPx > 0) with(density) { dockHeightPx.toDp() } else 88.dp + navigationBarHeight
+                    } else {
+                        navigationBarHeight
+                    }
+                    val backdropLayer = rememberGraphicsLayer()
+                    var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                    val blurSupported = remember { supportsBackdropBlur() }
                     CompositionLocalProvider(
-                        LocalContentBottomInset provides if (tabBarShown) 0.dp else navigationBarHeight,
+                        LocalContentBottomInset provides bottomInset,
                         LocalFoliageGustTrigger provides foliageGustTrigger,
                     ) {
-                    Box(Modifier.fillMaxSize().padding(padding).imePadding().then(if (state.onboarding) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier)) {
-                        AnimatedContent(
-                            targetState = Triple(nav.root, nav.stack.size, nav.current),
-                            transitionSpec = {
-                                if (!motionEnabled) {
-                                    androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
-                                } else if (targetState.first == initialState.first && targetState.second > initialState.second) {
-                                    (slideInHorizontally(tween(220, easing = EaseOutExpo)) { it / 5 } + fadeIn(tween(220, easing = EaseOutExpo))) togetherWith
-                                        (slideOutHorizontally(tween(110)) { -it / 8 } + fadeOut(tween(110)))
-                                } else if (targetState.first == initialState.first && targetState.second < initialState.second) {
-                                    (slideInHorizontally(tween(220, easing = EaseOutExpo)) { -it / 8 } + fadeIn(tween(220, easing = EaseOutExpo))) togetherWith
-                                        (slideOutHorizontally(tween(110)) { it / 5 } + fadeOut(tween(110)))
-                                } else {
-                                    (fadeIn(tween(220, easing = EaseOutExpo)) + slideInVertically(tween(220, easing = EaseOutExpo)) { 14 }) togetherWith
-                                        fadeOut(tween(110))
-                                }
-                            },
-                            label = "screen-navigation",
-                        ) { (root, depth, screen) ->
-                            // Saved UI state (scroll, filters, drafts) is per profile and per stack entry, so a
-                            // profile switch drops it and returning to a tab restores it.
-                            savedState.SaveableStateProvider(entryKey(profileId, root, depth, screen)) {
-                                // Each route change moves screen-reader focus to the new title (or back button).
-                                val titleFocus = remember { FocusRequester() }
-                                CompositionLocalProvider(LocalRouteFocus provides titleFocus) { Route(screen, context) }
-                                LaunchedEffect(Unit) {
-                                    withFrameNanos { }
-                                    runCatching { titleFocus.requestFocus() }
+                        Box(Modifier.fillMaxSize().padding(padding).imePadding().then(if (state.onboarding) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier)) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .onGloballyPositioned { containerCoords = it }
+                                    .then(
+                                        if (tabBarShown && blurSupported) {
+                                            Modifier.drawWithContent {
+                                                backdropLayer.record {
+                                                    this@drawWithContent.drawContent()
+                                                }
+                                                drawLayer(backdropLayer)
+                                            }
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                            ) {
+                                AnimatedContent(
+                                    targetState = Triple(nav.root, nav.stack.size, nav.current),
+                                    transitionSpec = {
+                                        if (!motionEnabled) {
+                                            androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                        } else if (targetState.first == initialState.first && targetState.second > initialState.second) {
+                                            (slideInHorizontally(tween(220, easing = EaseOutExpo)) { it / 5 } + fadeIn(tween(220, easing = EaseOutExpo))) togetherWith
+                                                (slideOutHorizontally(tween(110)) { -it / 8 } + fadeOut(tween(110)))
+                                        } else if (targetState.first == initialState.first && targetState.second < initialState.second) {
+                                            (slideInHorizontally(tween(220, easing = EaseOutExpo)) { -it / 8 } + fadeIn(tween(220, easing = EaseOutExpo))) togetherWith
+                                                (slideOutHorizontally(tween(110)) { it / 5 } + fadeOut(tween(110)))
+                                        } else {
+                                            (fadeIn(tween(220, easing = EaseOutExpo)) + slideInVertically(tween(220, easing = EaseOutExpo)) { 14 }) togetherWith
+                                                fadeOut(tween(110))
+                                        }
+                                    },
+                                    label = "screen-navigation",
+                                ) { (root, depth, screen) ->
+                                    // Saved UI state (scroll, filters, drafts) is per profile and per stack entry, so a
+                                    // profile switch drops it and returning to a tab restores it.
+                                    savedState.SaveableStateProvider(entryKey(profileId, root, depth, screen)) {
+                                        // Each route change moves screen-reader focus to the new title (or back button).
+                                        val titleFocus = remember { FocusRequester() }
+                                        CompositionLocalProvider(LocalRouteFocus provides titleFocus) { Route(screen, context) }
+                                        LaunchedEffect(Unit) {
+                                            withFrameNanos { }
+                                            runCatching { titleFocus.requestFocus() }
+                                        }
+                                    }
                                 }
                             }
+                            LoadingIndicator(state.loading || nativeBusy, motionEnabled, loadingDescription, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+                            FeedbackHost(
+                                notice = state.notice?.resolve() ?: nativeNotice,
+                                error = state.error?.resolve() ?: nativeError,
+                                onDismiss = {
+                                    controller.clearMessages()
+                                    onDismissNativeNotice()
+                                },
+                                modifier = Modifier.align(Alignment.BottomCenter).clearOfNavigationBar(),
+                            )
+                            if (tabBarShown) {
+                                VezunaNavigationBar(
+                                    current = nav.root,
+                                    onSelect = controller::selectRoot,
+                                    backdropLayer = if (blurSupported) backdropLayer else null,
+                                    containerCoords = containerCoords,
+                                    blurSupported = blurSupported,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .onSizeChanged { dockHeightPx = it.height },
+                                )
+                            }
                         }
-                        LoadingIndicator(state.loading, motionEnabled, loadingDescription, Modifier.align(Alignment.TopCenter).statusBarsPadding())
-                        FeedbackHost(
-                            notice = state.notice?.resolve(),
-                            error = state.error?.resolve(),
-                            onDismiss = controller::clearMessages,
-                            modifier = Modifier.align(Alignment.BottomCenter).clearOfNavigationBar(),
-                        )
-                    }
                     }
                 }
             }
@@ -343,30 +409,123 @@ private fun LoadingIndicator(visible: Boolean, motionEnabled: Boolean, descripti
 private val EaseOutExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
 /**
- * Custom Floating Botanical Dock: deep pine sculpted capsule with a fluid, interruptible spring-driven
- * Mint active indicator (7.73:1+ AAA contrast), tactile press scale, and 56dp accessible tab targets.
+ * Custom Floating Frosted Botanical Dock: real live-blurred translucent glass capsule floating over
+ * edge-to-edge scrolling content, with a fluid spring-driven active indicator, tactile press scale,
+ * and 56dp accessible tab targets.
  */
 @Composable
-private fun VezunaNavigationBar(current: Destination, onSelect: (Destination) -> Unit) {
+private fun VezunaNavigationBar(
+    current: Destination,
+    onSelect: (Destination) -> Unit,
+    backdropLayer: GraphicsLayer?,
+    containerCoords: LayoutCoordinates?,
+    blurSupported: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val motionEnabled = LocalVitaAnimationsEnabled.current
     val roles = MaterialTheme.vezuna
+    val bg = MaterialTheme.colorScheme.background
+    val isDark = bg.luminance() < 0.5f
     val destinations = Destination.entries
     val selectedIndex = destinations.indexOf(current).coerceAtLeast(0)
+    val capsuleShape = RoundedCornerShape(28.dp)
+    var pillOffset by remember { mutableStateOf(Offset.Zero) }
+
+    val glassFill = when {
+        !isDark && blurSupported -> MaterialTheme.colorScheme.surface.copy(alpha = 0.54f)
+        !isDark -> MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+        blurSupported -> roles.header.copy(alpha = 0.56f)
+        else -> roles.header.copy(alpha = 0.92f)
+    }
+    val glassSheen = if (isDark) {
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.16f),
+            0.5f to Color.White.copy(alpha = 0.04f),
+            1f to Color.Black.copy(alpha = 0.08f),
+        )
+    } else {
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.52f),
+            0.45f to Color.White.copy(alpha = 0.16f),
+            1f to VezunaTokens.Pine.copy(alpha = 0.06f),
+        )
+    }
+    val glassBorder = if (isDark) {
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.28f),
+            1f to Color.White.copy(alpha = 0.08f),
+        )
+    } else {
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.85f),
+            1f to VezunaTokens.Pine.copy(alpha = 0.16f),
+        )
+    }
+    val inactiveColor = if (isDark) roles.onHeaderMuted else VezunaTokens.Ink.copy(alpha = 0.78f)
 
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.5f to bg.copy(alpha = 0.20f),
+                    1f to bg.copy(alpha = 0.58f),
+                ),
+            )
             .navigationBarsPadding()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = roles.header,
-            shadowElevation = 10.dp,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    val root = containerCoords
+                    if (root != null && root.isAttached && coords.isAttached) {
+                        pillOffset = root.localPositionOf(coords, Offset.Zero)
+                    }
+                }
+                .clip(capsuleShape)
+                .border(1.dp, glassBorder, capsuleShape),
         ) {
+            if (blurSupported && backdropLayer != null) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .blur(22.dp, BlurredEdgeTreatment.Unbounded)
+                        .drawBehind {
+                            if (backdropLayer.size.width > 0 && backdropLayer.size.height > 0) {
+                                val bleed = 28.dp.toPx()
+                                clipRect(
+                                    left = -bleed,
+                                    top = -bleed,
+                                    right = size.width + bleed,
+                                    bottom = size.height + bleed,
+                                ) {
+                                    // Opaque canvas backing occludes sharp content behind the dock so only the blurred layer shows.
+                                    drawRect(
+                                        color = bg,
+                                        topLeft = Offset(-bleed, -bleed),
+                                        size = androidx.compose.ui.geometry.Size(
+                                            size.width + bleed * 2f,
+                                            size.height + bleed * 2f,
+                                        ),
+                                    )
+                                    translate(left = -pillOffset.x, top = -pillOffset.y) {
+                                        drawLayer(backdropLayer)
+                                    }
+                                }
+                            }
+                        },
+                )
+            }
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(glassFill)
+                    .background(glassSheen),
+            )
             BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp)) {
                 val slotWidth = maxWidth / destinations.size
                 val indicatorOffset by animateDpAsState(
@@ -380,7 +539,7 @@ private fun VezunaNavigationBar(current: Destination, onSelect: (Destination) ->
                         .width(slotWidth)
                         .height(56.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(roles.headerAction),
+                        .background(roles.navIndicator),
                 )
                 Row(Modifier.fillMaxWidth().selectableGroup()) {
                     destinations.forEach { destination ->
@@ -397,7 +556,7 @@ private fun VezunaNavigationBar(current: Destination, onSelect: (Destination) ->
                             label = "dock-icon-lift",
                         )
                         val contentColor by animateColorAsState(
-                            targetValue = if (selected) roles.onHeaderAction else roles.onHeaderMuted,
+                            targetValue = if (selected) roles.onNavIndicator else inactiveColor,
                             animationSpec = if (motionEnabled) tween(160) else snap(),
                             label = "dock-content-color",
                         )
@@ -414,7 +573,7 @@ private fun VezunaNavigationBar(current: Destination, onSelect: (Destination) ->
                                     role = Role.Tab,
                                     onClick = { onSelect(destination) },
                                 )
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .padding(horizontal = 2.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -432,7 +591,11 @@ private fun VezunaNavigationBar(current: Destination, onSelect: (Destination) ->
                                 style = MaterialTheme.typography.labelSmall,
                                 color = contentColor,
                                 maxLines = 1,
-                                autoSize = singleWordAutoSize(MaterialTheme.typography.labelSmall.fontSize),
+                                softWrap = false,
+                                autoSize = TextAutoSize.StepBased(
+                                    minFontSize = 8.sp,
+                                    maxFontSize = MaterialTheme.typography.labelSmall.fontSize,
+                                ),
                                 textAlign = TextAlign.Center,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 modifier = Modifier.padding(top = 2.dp),

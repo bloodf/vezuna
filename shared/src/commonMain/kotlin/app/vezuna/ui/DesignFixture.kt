@@ -10,6 +10,8 @@ import app.vezuna.domain.ConfirmationStatus
 import app.vezuna.domain.DoseEvent
 import app.vezuna.domain.DoseEventStatus
 import app.vezuna.domain.DoseSchedule
+import app.vezuna.domain.HealthMetricKind
+import app.vezuna.domain.HealthMetricReading
 import app.vezuna.domain.HeartRateDay
 import app.vezuna.domain.LabObservation
 import app.vezuna.domain.LabReport
@@ -137,10 +139,24 @@ object DesignFixture {
         val days = (25..31).map { LocalDate(2026, 10, it) }
         val steps = listOf(5870L, 7120, 6845, 5930, 7480, 6100, 6240)
         val heart = listOf(73.0, 72.0, 71.0, 74.0, 72.0, 73.0, 72.0)
+        val extraMetrics = listOf(
+            HealthMetricReading("bp-sys-10-28", HealthMetricKind.BLOOD_PRESSURE_SYSTOLIC, at("2026-10-28T11:15:00Z"), 118.0),
+            HealthMetricReading("bp-dia-10-28", HealthMetricKind.BLOOD_PRESSURE_DIASTOLIC, at("2026-10-28T11:15:00Z"), 76.0),
+            HealthMetricReading("bp-sys-10-31", HealthMetricKind.BLOOD_PRESSURE_SYSTOLIC, at("2026-10-31T11:10:00Z"), 116.0),
+            HealthMetricReading("bp-dia-10-31", HealthMetricKind.BLOOD_PRESSURE_DIASTOLIC, at("2026-10-31T11:10:00Z"), 74.0),
+            HealthMetricReading("spo2-10-29", HealthMetricKind.OXYGEN_SATURATION, at("2026-10-29T10:30:00Z"), 98.0),
+            HealthMetricReading("spo2-10-31", HealthMetricKind.OXYGEN_SATURATION, at("2026-10-31T10:30:00Z"), 99.0),
+            HealthMetricReading("sleep-10-29", HealthMetricKind.SLEEP_HOURS, at("2026-10-29T10:00:00Z"), 7.4),
+            HealthMetricReading("sleep-10-30", HealthMetricKind.SLEEP_HOURS, at("2026-10-30T10:00:00Z"), 7.8),
+            HealthMetricReading("sleep-10-31", HealthMetricKind.SLEEP_HOURS, at("2026-10-31T10:00:00Z"), 7.6),
+            HealthMetricReading("rhr-10-29", HealthMetricKind.RESTING_HEART_RATE, at("2026-10-29T10:05:00Z"), 61.0),
+            HealthMetricReading("rhr-10-31", HealthMetricKind.RESTING_HEART_RATE, at("2026-10-31T10:05:00Z"), 59.0),
+        )
         return ProfileVitals(
             steps = days.zip(steps) { day, count -> StepsDay(day, count) },
             heartRateDaily = days.zip(heart) { day, avg -> HeartRateDay(day, avg - 12, avg, avg + 30, 24) },
             weights = listOf("25" to 68.8, "28" to 68.6, "31" to 68.4).map { (day, kg) -> WeightReading("weight-2026-10-$day", at("2026-10-${day}T10:30:00Z"), kg) },
+            metrics = extraMetrics,
             lastSync = at("2026-11-01T12:35:00Z"),
         )
     }

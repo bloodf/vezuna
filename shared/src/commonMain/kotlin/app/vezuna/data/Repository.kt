@@ -414,10 +414,11 @@ class InMemoryVezunaRepository : VezunaRepository {
 /** Compatibility entry for native/legacy payloads: omission never removes weight, and local progress is untouched. */
 internal fun conservativeVitals(stored: ProfileVitals, batch: VitalsBatch, now: Instant, zone: TimeZone): ProfileVitals {
     val aggregate = if (batch.markSynced) DeviceVitals.ingestAggregates(stored,
-        AggregateWindow(batch.replaceFrom, batch.steps, batch.heartRate, now, zone)) else stored.copy(
+        AggregateWindow(batch.replaceFrom, batch.steps, batch.heartRate, now, zone, batch.metrics)) else stored.copy(
             // Legacy merge data is not a completed provider query and supplies no absence/replacement authority.
             steps = (stored.steps + batch.steps.filter { app.vezuna.domain.StepsDay.ofOrNull(it.date, it.count) != null }).associateBy { it.date }.values.toList(),
             heartRateHourly = (stored.heartRateHourly + batch.heartRate.filter { app.vezuna.domain.HeartRateBucket.ofOrNull(it.start, it.min, it.avg, it.max) != null }).associateBy { it.start }.values.toList(),
+            metrics = (stored.metrics + batch.metrics).associateBy { it.kind to it.recordId }.values.toList(),
         )
     val known = (stored.weights.map { it.recordId } + stored.samples.map { it.recordId }).toSet()
     val additions = batch.weights.filter { it.recordId !in known && app.vezuna.domain.WeightReading.ofOrNull(it.recordId, it.time, it.kg) != null }.distinctBy { it.recordId }

@@ -131,4 +131,36 @@ object ModelFitPolicy {
         if (ram < pack.minimumRamBytes) failMessage(L10nKey.MODEL_INSUFFICIENT_RAM, pack.minimumRamBytes / BYTES_PER_MB, ram / BYTES_PER_MB)
         if (free < needed) failMessage(L10nKey.MODEL_INSUFFICIENT_STORAGE, needed / BYTES_PER_MB, free / BYTES_PER_MB)
     }
+
+    /** Returns device total RAM in rounded GB (e.g. 8, 12), or null when unavailable. */
+    fun deviceRamGb(capacity: DeviceCapacity): Int? {
+        val ram = try { capacity.totalRamBytes() } catch (c: CancellationException) { throw c } catch (_: Exception) { null }
+        if (ram == null || ram <= 0L) return null
+        return ((ram + 500_000_000L) / 1_000_000_000L).toInt().coerceAtLeast(1)
+    }
+
+    /**
+     * Suggests the best on-device model for this device based on total RAM and available storage.
+     * Picks the highest-capability model that fits comfortably; falls back to a balanced mid-tier pack
+     * when hardware capacity cannot be read.
+     */
+    fun recommendedModelId(packs: List<ModelPack>, capacity: DeviceCapacity): String? {
+        if (packs.isEmpty()) return null
+        val ram = try { capacity.totalRamBytes() } catch (c: CancellationException) { throw c } catch (_: Exception) { null }
+        val free = try { capacity.freeStorageBytes() } catch (c: CancellationException) { throw c } catch (_: Exception) { null }
+        if (ram == null || ram <= 0L) {
+            return packs.firstOrNull { it.modelId.contains("1.5b", ignoreCase = true) }?.modelId
+                ?: packs.minByOrNull { it.minimumRamBytes }?.modelId
+        }
+        val fitting = packs.filter { pack ->
+            val fitsRam = ram >= pack.minimumRamBytes
+            val fitsStorage = if (free != null && free >= 0L) {
+                val needed = runCatching { requiredFreeBytes(pack, delivered = false) }.getOrNull()
+                needed == null || free >= needed
+            } else true
+            fitsRam && fitsStorage
+        }
+        val best = fitting.maxWithOrNull(compareBy<ModelPack> { it.minimumRamBytes }.thenBy { it.sizeBytes })
+        return best?.modelId ?: packs.minByOrNull { it.minimumRamBytes }?.modelId
+    }
 }

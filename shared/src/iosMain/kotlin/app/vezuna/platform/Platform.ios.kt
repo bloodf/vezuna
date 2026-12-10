@@ -28,3 +28,5 @@ actual fun sha256(bytes: ByteArray): ByteArray {
     }
     return ByteArray(output.size) { output[it].toByte() }
 }
+
+actual fun supportsBackdropBlur(): Boolean = true

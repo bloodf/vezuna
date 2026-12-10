@@ -55,7 +55,7 @@ class DeviceVitalsSync(
             check(batch.weights.isEmpty() && batch.deletedWeightIds.isEmpty()) { "Aggregate payload contained weight" }
             val state = repository.readVitalsState(context)
             val aggregate = repository.commitAggregateWindow(state,
-                app.vezuna.domain.AggregateWindow(batch.replaceFrom, batch.steps, batch.heartRate, now, tz))
+                app.vezuna.domain.AggregateWindow(batch.replaceFrom, batch.steps, batch.heartRate, now, tz, batch.metrics))
             when (aggregate) {
                 is VitalsWriteOutcome.Rejected -> return@withLock VitalsSyncOutcome(0, VitalsSyncStatus.REJECTED)
                 is VitalsWriteOutcome.Indeterminate -> return@withLock VitalsSyncOutcome(0, VitalsSyncStatus.UNCERTAIN)

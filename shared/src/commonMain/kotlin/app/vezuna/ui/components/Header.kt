@@ -107,7 +107,8 @@ fun RootHeader(
         modifier = modifier.fillMaxWidth(),
         color = roles.header,
         contentColor = roles.onHeader,
-        shape = RoundedCornerShape(bottomStart = VezunaTokens.SheetRadius, bottomEnd = VezunaTokens.SheetRadius),
+        shape = RoundedCornerShape(bottomStart = VezunaTokens.CardRadius, bottomEnd = VezunaTokens.CardRadius),
+        shadowElevation = 6.dp,
     ) {
         Box {
             if (illustration != null && decorativeArtShown()) {

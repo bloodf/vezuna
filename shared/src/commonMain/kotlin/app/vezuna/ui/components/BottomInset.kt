@@ -22,3 +22,17 @@ fun Modifier.clearOfNavigationBar(): Modifier = padding(bottom = LocalContentBot
 /** For lazy lists, whose end padding is a value. */
 @Composable
 fun contentBottomInset(): Dp = LocalContentBottomInset.current
+
+/**
+ * The height of [RootHeader] overlaid at the top of root screens so scrolling content flows smoothly underneath
+ * the rounded header instead of clipping against a flat seam. Zero outside [app.vezuna.ui.nav.RootScaffold].
+ */
+internal val LocalContentTopInset = compositionLocalOf { 0.dp }
+
+/** Keeps the top of a scrolling root page clear of [RootHeader]. Put it inside the scroll. */
+@Composable
+fun Modifier.clearOfRootHeader(): Modifier = padding(top = LocalContentTopInset.current)
+
+/** For lazy lists inside [app.vezuna.ui.nav.RootScaffold], whose top padding is a value. */
+@Composable
+fun contentTopInset(): Dp = LocalContentTopInset.current

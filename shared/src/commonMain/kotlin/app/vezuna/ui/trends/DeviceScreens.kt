@@ -59,6 +59,18 @@ internal fun VitalSeriesKind.copy(): VitalCopy = when (this) {
     VitalSeriesKind.STEPS -> VitalCopy(L10nKey.VITAL_STEPS, L10nKey.VITAL_UNIT_STEPS, L10nKey.TR_STEPS_DAILY_TOTAL, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
     VitalSeriesKind.HEART_RATE_DAILY_AVERAGE -> VitalCopy(L10nKey.TR_HR_DAILY_AVERAGE, L10nKey.VITAL_UNIT_BPM, L10nKey.TR_HR_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
     VitalSeriesKind.WEIGHT -> VitalCopy(L10nKey.VITAL_WEIGHT, L10nKey.VITAL_UNIT_KG, L10nKey.TR_WEIGHT_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.BLOOD_PRESSURE_SYSTOLIC -> VitalCopy(L10nKey.VITAL_BP_SYSTOLIC, L10nKey.VITAL_UNIT_MMHG, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.BLOOD_PRESSURE_DIASTOLIC -> VitalCopy(L10nKey.VITAL_BP_DIASTOLIC, L10nKey.VITAL_UNIT_MMHG, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.OXYGEN_SATURATION -> VitalCopy(L10nKey.VITAL_SPO2, L10nKey.VITAL_UNIT_PERCENT, L10nKey.TR_PER_READING_GRANULARITY, Category.RECORDS, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.SLEEP_HOURS -> VitalCopy(L10nKey.VITAL_SLEEP, L10nKey.VITAL_UNIT_HOURS, L10nKey.TR_PER_SESSION_GRANULARITY, Category.TRENDS, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.RESTING_HEART_RATE -> VitalCopy(L10nKey.VITAL_RESTING_HR, L10nKey.VITAL_UNIT_BPM, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.BLOOD_GLUCOSE -> VitalCopy(L10nKey.VITAL_GLUCOSE, L10nKey.VITAL_UNIT_MGDL, L10nKey.TR_PER_READING_GRANULARITY, Category.RECORDS, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.BODY_TEMPERATURE -> VitalCopy(L10nKey.VITAL_BODY_TEMP, L10nKey.VITAL_UNIT_CELSIUS, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.RESPIRATORY_RATE -> VitalCopy(L10nKey.VITAL_RESPIRATORY_RATE, L10nKey.VITAL_UNIT_RPM, L10nKey.TR_PER_READING_GRANULARITY, Category.RECORDS, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.ACTIVE_CALORIES -> VitalCopy(L10nKey.VITAL_ACTIVE_CALORIES, L10nKey.VITAL_UNIT_KCAL, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.DISTANCE_KM -> VitalCopy(L10nKey.VITAL_DISTANCE, L10nKey.VITAL_UNIT_KM, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.HEIGHT_CM -> VitalCopy(L10nKey.VITAL_HEIGHT, L10nKey.VITAL_UNIT_CM, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.BODY_FAT_PERCENT -> VitalCopy(L10nKey.VITAL_BODY_FAT, L10nKey.VITAL_UNIT_PERCENT, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
 }
 
 private fun vitalSeries(kind: VitalSeriesKind, data: ProfileData, range: HistoryRange, today: LocalDate): HistorySeries =
@@ -89,10 +101,12 @@ internal fun ColumnScope.DeviceOverview(ctx: RouteContext, data: ProfileData, to
     }
     LastImport(ctx, data)
     var range by remember(data.profile.profileId) { mutableStateOf(HistoryRange.ALL) }
+    val coreKinds = setOf(VitalSeriesKind.STEPS, VitalSeriesKind.HEART_RATE_DAILY_AVERAGE, VitalSeriesKind.WEIGHT)
     val all = VitalSeriesKind.entries.map { it to vitalSeries(it, data, range, today) }
-    val available = all.mapNotNull { it.second.available }.takeIf { it.isNotEmpty() }?.let { w -> DateWindow(w.minOf { it.start }, w.maxOf { it.end }) }
+    val visible = all.filter { (kind, series) -> kind in coreKinds || series.allPoints.isNotEmpty() }
+    val available = visible.mapNotNull { it.second.available }.takeIf { it.isNotEmpty() }?.let { w -> DateWindow(w.minOf { it.start }, w.maxOf { it.end }) }
     RangeSection(range, { range = it }, range.toTrendRange().window(today, available), available)
-    all.forEach { (kind, series) -> VitalCard(kind, series) { ctx.navigate(AppScreen.VitalsDetail(kind.name)) } }
+    visible.forEach { (kind, series) -> VitalCard(kind, series) { ctx.navigate(AppScreen.VitalsDetail(kind.name)) } }
     MutedText(vitaText(L10nKey.VITALS_RETENTION_NOTE))
 }
 

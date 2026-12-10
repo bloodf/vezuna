@@ -1,6 +1,7 @@
 package app.vezuna.ui.more
 
 import app.vezuna.ui.components.clearOfNavigationBar
+import app.vezuna.ui.components.clearOfRootHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +26,7 @@ object MoreRoutes {
     @Composable
     fun More(ctx: RouteContext) = RootScaffold(ctx, vitaText(L10nKey.NAV_MORE), vitaText(L10nKey.MORE_SUBTITLE)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfRootHeader().clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow),
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
         ) {
             Spacer(Modifier.height(VezunaTokens.SpaceSm))

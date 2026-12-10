@@ -1,11 +1,7 @@
 package app.vezuna
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.provider.Settings
 import app.vezuna.ui.more.MorePlatform
 import app.vezuna.importer.AndroidSourcePicker
+import app.vezuna.llm.ModelDownloadStatus
 import app.vezuna.llm.ModelPackLoadState
 import app.vezuna.llm.PlayAssetPackLoader
 import app.vezuna.ui.AppController
@@ -76,6 +73,17 @@ fun VezunaAndroidApp(
             insets?.isAppearanceLightStatusBars = false
             onDispose { insets?.isAppearanceLightStatusBars = !darkTheme }
         }
+        val downloadStatus = when (val current = modelLoadState) {
+            is ModelPackLoadState.CheckingAvailability -> ModelDownloadStatus.Checking(current.modelId)
+            is ModelPackLoadState.Downloading -> ModelDownloadStatus.Downloading(current.modelId, current.progressPercent)
+            is ModelPackLoadState.WaitingForWifi -> ModelDownloadStatus.WaitingForWifi(current.modelId)
+            else -> ModelDownloadStatus.Idle
+        }
+        val modelErrorToast = when (val current = modelLoadState) {
+            is ModelPackLoadState.Failed -> current.message.resolve(context)
+            is ModelPackLoadState.Unavailable -> current.reason.resolve(context)
+            else -> null
+        }
         VezunaApp(
             controller = controller,
             scope = scope,
@@ -99,38 +107,15 @@ fun VezunaAndroidApp(
                 }
             },
             startRoute = startRoute,
+            nativeNotice = message?.resolve(context),
+            nativeError = modelErrorToast,
+            onDismissNativeNotice = {
+                onDismissMessage()
+                if (modelErrorToast != null) modelLoader.clearState()
+            },
+            nativeBusy = nativeBusy,
+            modelDownloadStatus = downloadStatus,
         )
-
-        when (val current = modelLoadState) {
-            is ModelPackLoadState.Failed,
-            is ModelPackLoadState.Unavailable,
-            ModelPackLoadState.WaitingForWifi,
-            is ModelPackLoadState.Downloading,
-            -> AlertDialog(
-                onDismissRequest = modelLoader::clearState,
-                title = { Text(nativeMessage(NativeKey.PLAY_MODEL_DELIVERY).resolve(context)) },
-                text = {
-                    Text(when (current) {
-                        is ModelPackLoadState.Failed -> current.message.resolve(context)
-                        is ModelPackLoadState.Unavailable -> current.reason.resolve(context)
-                        ModelPackLoadState.WaitingForWifi -> nativeMessage(NativeKey.PLAY_WAITING_WIFI).resolve(context)
-                        is ModelPackLoadState.Downloading -> nativeMessage(NativeKey.PLAY_DOWNLOADING, current.progressPercent).resolve(context)
-                        else -> ""
-                    })
-                },
-                confirmButton = { TextButton(onClick = modelLoader::clearState) { Text(nativeMessage(NativeKey.CLOSE).resolve(context)) } },
-            )
-            else -> Unit
-        }
-
-        message?.let {
-            AlertDialog(
-                onDismissRequest = onDismissMessage,
-                title = { Text(nativeMessage(NativeKey.DEVICE_INTEGRATION).resolve(context)) },
-                text = { Text(it.resolve(context)) },
-                confirmButton = { TextButton(onClick = onDismissMessage) { Text(nativeMessage(NativeKey.OK).resolve(context)) } },
-            )
-        }
     }
 }
 

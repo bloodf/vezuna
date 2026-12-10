@@ -1,6 +1,8 @@
 package app.vezuna.ui.records
 
+import app.vezuna.ui.components.clearOfRootHeader
 import app.vezuna.ui.components.contentBottomInset
+import app.vezuna.ui.components.contentTopInset
 import app.vezuna.ui.components.clearOfArt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,7 +107,7 @@ internal fun RecordsScreen(ctx: RouteContext) = RootScaffold(ctx, vitaText(L10nK
         } else {
             Row(Modifier.fillMaxSize()) {
                 list(Modifier.weight(0.45f).fillMaxHeight())
-                Box(Modifier.weight(0.55f).fillMaxHeight()) {
+                Box(Modifier.weight(0.55f).fillMaxHeight().clearOfRootHeader()) {
                     val selected = selectedReportId?.takeIf { id -> data.reports.any { it.reportId == id } }
                     if (selected == null) {
                         Text(
@@ -156,7 +158,7 @@ private fun RecordsList(
 
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(start = VezunaTokens.Gutter, end = VezunaTokens.Gutter, top = VezunaTokens.SpaceMd, bottom = VezunaTokens.SpaceMd + contentBottomInset()),
+        contentPadding = PaddingValues(start = VezunaTokens.Gutter, end = VezunaTokens.Gutter, top = VezunaTokens.SpaceMd + contentTopInset(), bottom = VezunaTokens.SpaceMd + contentBottomInset()),
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
     ) {
         if (pendingTotal > 0) item { ReviewBanner(pendingTotal) { ctx.navigate(AppScreen.ImportReview) } }

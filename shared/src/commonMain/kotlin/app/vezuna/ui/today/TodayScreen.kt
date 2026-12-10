@@ -1,6 +1,7 @@
 package app.vezuna.ui.today
 
 import app.vezuna.ui.components.clearOfNavigationBar
+import app.vezuna.ui.components.clearOfRootHeader
 import app.vezuna.ui.components.clearOfArt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -92,9 +93,9 @@ internal fun TodayScreen(ctx: RouteContext) {
     val data = ctx.state.data
     val snapshot = ctx.state.dashboard
     if (startupFailed(ctx.state)) return StartupFailed(ctx)
-    if (data == null || snapshot == null) return ProgressState(vitaText(L10nKey.PLEASE_WAIT))
+    if (data == null || snapshot == null) return ProgressState(vitaText(L10nKey.PLEASE_WAIT), Modifier.clearOfRootHeader())
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow, vertical = VezunaTokens.SpaceMd),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfRootHeader().clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow, vertical = VezunaTokens.SpaceMd),
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
     ) {
         if (isTodayEmpty(data)) {
@@ -114,7 +115,7 @@ internal fun startupFailed(state: AppUiState): Boolean = !state.loading && (stat
 
 @Composable
 private fun StartupFailed(ctx: RouteContext) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfRootHeader().clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow)) {
         EmptyState(
             illustration = Res.drawable.ill_file_error,
             title = vitaText(L10nKey.VAULT_RECOVERY_TITLE),

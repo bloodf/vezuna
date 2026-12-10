@@ -13,6 +13,52 @@ import kotlin.time.Duration.Companion.days
 @Serializable
 enum class VitalMetric { HEART_RATE_BPM, STEPS, WEIGHT_KG }
 
+/** Additional device health metrics imported read-only from Google Health Connect and Apple HealthKit. */
+@Serializable
+enum class HealthMetricKind {
+    BLOOD_PRESSURE_SYSTOLIC,
+    BLOOD_PRESSURE_DIASTOLIC,
+    OXYGEN_SATURATION,
+    SLEEP_HOURS,
+    RESTING_HEART_RATE,
+    BLOOD_GLUCOSE,
+    BODY_TEMPERATURE,
+    RESPIRATORY_RATE,
+    ACTIVE_CALORIES,
+    DISTANCE_KM,
+    HEIGHT_CM,
+    BODY_FAT_PERCENT,
+}
+
+@Serializable
+data class HealthMetricReading(
+    val recordId: String,
+    val kind: HealthMetricKind,
+    val time: Instant,
+    val value: Double,
+) {
+    companion object {
+        fun ofOrNull(recordId: String, kind: HealthMetricKind, time: Instant, value: Double): HealthMetricReading? {
+            if (recordId.isBlank() || !value.isFinite()) return null
+            val valid = when (kind) {
+                HealthMetricKind.BLOOD_PRESSURE_SYSTOLIC -> value in 40.0..300.0
+                HealthMetricKind.BLOOD_PRESSURE_DIASTOLIC -> value in 20.0..200.0
+                HealthMetricKind.OXYGEN_SATURATION -> value in 50.0..100.0
+                HealthMetricKind.SLEEP_HOURS -> value in 0.05..24.0
+                HealthMetricKind.RESTING_HEART_RATE -> value in 25.0..220.0
+                HealthMetricKind.BLOOD_GLUCOSE -> value in 20.0..1000.0
+                HealthMetricKind.BODY_TEMPERATURE -> value in 30.0..45.0
+                HealthMetricKind.RESPIRATORY_RATE -> value in 4.0..80.0
+                HealthMetricKind.ACTIVE_CALORIES -> value in 0.0..25_000.0
+                HealthMetricKind.DISTANCE_KM -> value in 0.0..500.0
+                HealthMetricKind.HEIGHT_CM -> value in 30.0..275.0
+                HealthMetricKind.BODY_FAT_PERCENT -> value in 1.0..75.0
+            }
+            return if (valid) HealthMetricReading(recordId, kind, time, value) else null
+        }
+    }
+}
+
 /** Steps for one local day, as aggregated (and de-duplicated across sources) by the platform. */
 @Serializable
 data class StepsDay(val date: LocalDate, val count: Long) {
@@ -65,9 +111,10 @@ data class ProfileVitals(
     val lastSync: Instant? = null,
     val samples: List<VitalSample> = emptyList(),
     val dailySummaries: List<VitalDailySummary> = emptyList(),
+    val metrics: List<HealthMetricReading> = emptyList(),
 ) {
     val isEmpty: Boolean get() = steps.isEmpty() && heartRateHourly.isEmpty() && heartRateDaily.isEmpty() && weights.isEmpty() && samples.isEmpty() &&
-        dailySummaries.isEmpty()
+        dailySummaries.isEmpty() && metrics.isEmpty()
 
     /**
      * Moves the raw first-format samples into the current representation. Raw steps and heart rate are dropped:
@@ -95,6 +142,7 @@ data class VitalsBatch(
     val skipped: Int = 0,
     /** False for data that was not read from the platform (migrations), so the next sync still reads the full first window. */
     val markSynced: Boolean = true,
+    val metrics: List<HealthMetricReading> = emptyList(),
 ) {
     companion object {
         /** A [replaceFrom] that replaces nothing: the batch is only merged into what is stored. */
@@ -109,6 +157,7 @@ data class AggregateWindow(
     val heartRate: List<HeartRateBucket>,
     val now: Instant,
     val zone: TimeZone,
+    val metrics: List<HealthMetricReading> = emptyList(),
 )
 
 /** Device health data belongs to one linked profile (default: the first created); others never receive it. */
@@ -155,7 +204,11 @@ object DeviceVitals {
         val hourly = (stored.heartRateHourly.filter {
             it.start < cutoff || it.start.toLocalDateTime(window.zone).date < window.replaceFrom
         } + window.heartRate.filter { it.start >= cutoff }).associateBy { it.start }.values.toList()
-        return retainAggregates(stored.copy(steps = steps, heartRateHourly = hourly, lastSync = window.now), window.now, window.zone)
+        val incomingKinds = window.metrics.map { it.kind }.toSet()
+        val mergedMetrics = (stored.metrics.filter {
+            it.kind !in incomingKinds || it.time.toLocalDateTime(window.zone).date < window.replaceFrom
+        } + window.metrics).associateBy { it.kind to it.recordId }.values.toList()
+        return retainAggregates(stored.copy(steps = steps, heartRateHourly = hourly, metrics = mergedMetrics, lastSync = window.now), window.now, window.zone)
     }
 
     fun ingest(stored: ProfileVitals, batch: VitalsBatch, now: Instant, zone: TimeZone): ProfileVitals {
@@ -169,7 +222,10 @@ object DeviceVitals {
         val replacedIds = (batch.weights.map { it.recordId } + batch.deletedWeightIds).toSet()
         val weights = (current.weights.filter { it.recordId !in replacedIds && it.time.toLocalDateTime(zone).date < from } + batch.weights)
             .associateBy { it.recordId }.values
-        return retain(current.copy(steps = steps.toList(), heartRateHourly = hourly.toList(), weights = weights.toList(), lastSync = if (batch.markSynced) now else current.lastSync), now, zone)
+        val incomingKinds = batch.metrics.map { it.kind }.toSet()
+        val metrics = (current.metrics.filter { it.kind !in incomingKinds || it.time.toLocalDateTime(zone).date < from } + batch.metrics)
+            .associateBy { it.kind to it.recordId }.values
+        return retain(current.copy(steps = steps.toList(), heartRateHourly = hourly.toList(), weights = weights.toList(), metrics = metrics.toList(), lastSync = if (batch.markSynced) now else current.lastSync), now, zone)
     }
 
     /** How many entries of [batch] are actually present in [result] (rejected or expired ones do not count). */
@@ -177,7 +233,8 @@ object DeviceVitals {
         val steps = result.steps.map { it.date }.toSet()
         val hours = result.heartRateHourly.map { it.start }.toSet()
         val weights = result.weights.map { it.recordId }.toSet()
-        return batch.steps.count { it.date in steps } + batch.heartRate.count { it.start in hours } + batch.weights.count { it.recordId in weights }
+        val metrics = result.metrics.map { it.kind to it.recordId }.toSet()
+        return batch.steps.count { it.date in steps } + batch.heartRate.count { it.start in hours } + batch.weights.count { it.recordId in weights } + batch.metrics.count { (it.kind to it.recordId) in metrics }
     }
 
     private fun retain(vitals: ProfileVitals, now: Instant, zone: TimeZone): ProfileVitals {
@@ -197,6 +254,7 @@ object DeviceVitals {
             steps = vitals.steps.filter { it.date >= keepFrom }.sortedBy { it.date },
             heartRateHourly = fresh.sortedBy { it.start },
             heartRateDaily = daily.filter { it.date >= keepFrom }.sortedBy { it.date },
+            metrics = vitals.metrics.filter { it.time.toLocalDateTime(zone).date >= keepFrom }.sortedBy { it.time },
         )
     }
 

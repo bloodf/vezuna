@@ -122,6 +122,13 @@ sealed interface SavedModelSelection {
     data class Known(val modelId: String?) : SavedModelSelection
 }
 
+sealed interface ModelDownloadStatus {
+    data object Idle : ModelDownloadStatus
+    data class Checking(val modelId: String? = null) : ModelDownloadStatus
+    data class Downloading(val modelId: String? = null, val progressPercent: Int) : ModelDownloadStatus
+    data class WaitingForWifi(val modelId: String? = null) : ModelDownloadStatus
+}
+
 data class ModelManagerState(
     val installed: List<InstalledModel> = emptyList(),
     val selectedModelId: String? = null,
@@ -132,6 +139,8 @@ data class ModelManagerState(
     val error: UserText? = null,
     val catalog: ModelCatalog = ModelCatalog.unconfigured(),
     val catalogError: UserText? = null,
+    val recommendedModelId: String? = null,
+    val deviceRamGb: Int? = null,
 )
 
 class InstalledModelManager(
@@ -146,7 +155,13 @@ class InstalledModelManager(
     private var loadedLease: EngineLease? = null
     var catalog: ModelCatalog = initialCatalog
         private set
-    private val mutableState = MutableStateFlow(ModelManagerState(catalog = initialCatalog))
+    private val mutableState = MutableStateFlow(
+        ModelManagerState(
+            catalog = initialCatalog,
+            recommendedModelId = ModelFitPolicy.recommendedModelId(initialCatalog.packs, capacity),
+            deviceRamGb = ModelFitPolicy.deviceRamGb(capacity),
+        ),
+    )
     val state: StateFlow<ModelManagerState> = mutableState.asStateFlow()
     internal val ownerStatus: StateFlow<EngineOwnerStatus>? get() = managed?.ownerStatus
 
@@ -270,11 +285,20 @@ class InstalledModelManager(
         }
         mutex.withLock {
             catalog = loaded
-            mutableState.value = mutableState.value.copy(catalog = loaded, catalogError = error)
+            mutableState.value = mutableState.value.copy(
+                catalog = loaded,
+                catalogError = error,
+                recommendedModelId = ModelFitPolicy.recommendedModelId(loaded.packs, capacity),
+                deviceRamGb = ModelFitPolicy.deviceRamGb(capacity),
+            )
         }
     }
 
     suspend fun refresh() = operation(absorb = true) {
+        mutableState.value = mutableState.value.copy(
+            recommendedModelId = ModelFitPolicy.recommendedModelId(catalog.packs, capacity),
+            deviceRamGb = ModelFitPolicy.deviceRamGb(capacity),
+        )
         try {
             val installed = readInstalled()
             val observed = readSelection()

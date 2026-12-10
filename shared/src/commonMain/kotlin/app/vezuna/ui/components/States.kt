@@ -239,6 +239,12 @@ fun FeedbackHost(notice: String?, error: String?, onDismiss: () -> Unit, modifie
     val text = error ?: notice
     val isError = error != null
     val motionEnabled = LocalVitaAnimationsEnabled.current
+    LaunchedEffect(text, isError) {
+        if (text != null) {
+            kotlinx.coroutines.delay(if (isError) 6_000L else 3_500L)
+            onDismiss()
+        }
+    }
     Box(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) {
             liveRegion = if (isError) LiveRegionMode.Assertive else LiveRegionMode.Polite
