@@ -1589,4 +1589,24 @@ iOS: %2$s</string>
     <string name="ai_prompt_doctor_title">Preparar consulta médica</string>
     <string name="ai_prompt_doctor_query">Com base nos meus exames, medicamentos e sinais vitais recentes, monte uma lista clara de perguntas para minha próxima consulta médica.</string>
     <string name="ai_open_models_action">IA offline e chaves de API</string>
+    <string name="ai_control_title">Configurar IA</string>
+    <string name="ai_tab_cloud">Nuvem</string>
+    <string name="ai_tab_local">Local (Offline)</string>
+    <string name="ai_cloud_providers_heading">Provedores na nuvem</string>
+    <string name="ai_provider_chatgpt_title">Conta ChatGPT</string>
+    <string name="ai_provider_chatgpt_sub">Use seu plano ChatGPT — sem chave de API</string>
+    <string name="ai_provider_gemini_sub">Chave do Google AI Studio (plano gratuito)</string>
+    <string name="ai_provider_anthropic_sub">Claude Sonnet, Haiku e Opus via chave de API</string>
+    <string name="ai_provider_openai_api_sub">Chave de API da plataforma OpenAI</string>
+    <string name="ai_provider_custom_sub">Ollama, LM Studio, OpenRouter ou URL própria</string>
+    <string name="ai_active_model_label">Modelo ativo</string>
+    <string name="ai_local_banner_title">IA privada no aparelho</string>
+    <string name="ai_local_banner_body">Funciona 100% offline. Seus dados de saúde nunca saem deste celular.</string>
+    <string name="ai_local_device_ram">%1$d GB de RAM detectados</string>
+    <string name="ai_local_activate">Usar IA local offline</string>
+    <string name="ai_local_spec_size">%1$d MB</string>
+    <string name="ai_local_spec_ram">Mín. %1$d MB RAM</string>
+    <string name="ai_local_spec_ctx">%1$d ctx</string>
+    <string name="ai_provider_use_account">Usar ChatGPT conectado</string>
+    <string name="ai_live_models_count">%1$d modelos carregados</string>
 </resources>

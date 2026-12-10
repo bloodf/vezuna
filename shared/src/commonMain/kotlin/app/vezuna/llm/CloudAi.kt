@@ -155,6 +155,18 @@ data class CloudAiConfig(
         return copy(taskModels = updatedMap)
     }
 
+    fun withPrimaryModel(modelId: String): CloudAiConfig {
+        val cleaned = modelId.trim()
+        if (cleaned.isEmpty()) return this
+        val withPrimary = when (provider) {
+            CloudProvider.ANTHROPIC -> copy(anthropicModel = cleaned)
+            CloudProvider.OPENAI -> copy(openaiModel = cleaned)
+            CloudProvider.GEMINI -> copy(geminiModel = cleaned)
+            CloudProvider.CUSTOM -> copy(customModel = cleaned)
+        }
+        return withPrimary.withTaskModel(activeTask, cleaned)
+    }
+
     fun withAutoAssignedTasks(models: List<CloudModelInfo>): CloudAiConfig {
         if (models.isEmpty()) return this
         val fast = models.firstOrNull { it.tier == CloudModelTier.FAST } ?: models.first()
@@ -559,6 +571,43 @@ object CloudModelCatalogFetcher {
         return candidates.firstOrNull { it.tier == CloudModelTier.BALANCED }
             ?: candidates.firstOrNull { it.tier == CloudModelTier.FAST }
             ?: candidates.firstOrNull()
+    }
+
+    suspend fun fetchModelsForConfig(
+        config: CloudAiConfig,
+        configStore: CloudAiConfigStore? = null,
+        httpGet: suspend (String, Map<String, String>) -> CloudHttpResponse = { u, h -> getCloudJson(u, h) },
+        refreshOAuth: suspend (CloudAiConfig) -> CloudAiConfig = { ChatGptOAuth.refreshToken(it) },
+        nowEpochSeconds: () -> Long = { app.vezuna.platform.currentInstant().epochSeconds },
+    ): Pair<CloudAiConfig, List<CloudModelInfo>> {
+        var active = config
+        var refreshed = false
+        if (active.isUsingChatGptOAuth && active.chatGptRefreshToken.isNotBlank()) {
+            val needsRefresh = active.chatGptAccessToken.isBlank() ||
+                (active.chatGptAccessTokenExpiresAtEpochSeconds > 0L && nowEpochSeconds() >= active.chatGptAccessTokenExpiresAtEpochSeconds - 60L)
+            if (needsRefresh) {
+                active = refreshOAuth(active)
+                configStore?.save(active)
+                refreshed = true
+            }
+        }
+        return try {
+            val models = fetchModels(active.provider, active.activeApiKey, active.customEndpointUrl, httpGet)
+            active to models
+        } catch (err: app.vezuna.localization.VitaMessageException) {
+            if (err.userText.key == L10nKey.CLOUD_AI_AUTH_FAILED &&
+                active.isUsingChatGptOAuth &&
+                !refreshed &&
+                active.chatGptRefreshToken.isNotBlank()
+            ) {
+                active = refreshOAuth(active)
+                configStore?.save(active)
+                val models = fetchModels(active.provider, active.activeApiKey, active.customEndpointUrl, httpGet)
+                active to models
+            } else {
+                throw err
+            }
+        }
     }
 
     suspend fun fetchModels(

@@ -6,6 +6,7 @@ import app.vezuna.llm.CloudAiConfig
 import app.vezuna.llm.CloudAiConfigStore
 import app.vezuna.llm.CloudHealthLlm
 import app.vezuna.llm.CloudHttpResponse
+import app.vezuna.llm.CloudModelCatalogFetcher
 import app.vezuna.llm.CloudModelInfo
 import app.vezuna.llm.CloudModelTier
 import app.vezuna.llm.CloudProvider
@@ -310,6 +311,49 @@ class ChatGptOAuthTest {
         assertEquals(2, calls)
         assertTrue("\"model\":\"gpt-5-mini\"" in retryBody)
         assertEquals("gpt-5-mini", store.state.value.openaiModel)
+    }
+
+    @Test
+    fun fetchModelsForConfigRefreshesOAuthTokenAndParsesChatGptSlugsAndPrimaryModelUpdate() = runTest {
+        val vault = GenerationalMemoryVault()
+        val store = CloudAiConfigStore(vault)
+        val expired = CloudAiConfig(
+            mode = AiBackendMode.CLOUD,
+            provider = CloudProvider.OPENAI,
+            openAiAuthMethod = OpenAiAuthMethod.CHATGPT_OAUTH,
+            consentAccepted = true,
+            chatGptClientId = "oaiapp_1",
+            chatGptAccessToken = "stale",
+            chatGptRefreshToken = "rtk-1",
+            chatGptAccessTokenExpiresAtEpochSeconds = 1_000L,
+        )
+        store.save(expired)
+        var refreshCount = 0
+        var authUsed = ""
+        val (updatedConfig, models) = CloudModelCatalogFetcher.fetchModelsForConfig(
+            config = expired,
+            configStore = store,
+            httpGet = { _, headers ->
+                authUsed = headers["Authorization"].orEmpty()
+                CloudHttpResponse(
+                    200,
+                    """{"models":[{"slug":"gpt-5-mini","visibility":"list"},{"slug":"internal-hidden","visibility":"hide"},{"slug":"gpt-5.4","visibility":"list"}]}""",
+                )
+            },
+            refreshOAuth = { cfg ->
+                refreshCount++
+                cfg.copy(chatGptAccessToken = "fresh-atk", chatGptAccessTokenExpiresAtEpochSeconds = 9_999L)
+            },
+            nowEpochSeconds = { 1_000L },
+        )
+        assertEquals(1, refreshCount)
+        assertEquals("Bearer fresh-atk", authUsed)
+        assertEquals("fresh-atk", updatedConfig.chatGptAccessToken)
+        assertEquals(listOf("gpt-5.4", "gpt-5-mini"), models.map { it.id })
+
+        val chosen = updatedConfig.withPrimaryModel("gpt-5.4")
+        assertEquals("gpt-5.4", chosen.openaiModel)
+        assertEquals("gpt-5.4", chosen.modelForTask(chosen.activeTask))
     }
 
     @Test
