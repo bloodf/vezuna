@@ -23,13 +23,13 @@ App-owned code contains no account system, advertising SDK, analytics, telemetry
 
 This is not a final “no data collected” declaration. Third-party and platform services—including Google Play, the App Store, ML Kit, Health Connect, HealthKit, and the system share sheet—have their own terms and behavior. The iOS build has no manifest-level equivalent to Android’s Internet-permission removal; its network behavior has been reviewed in source, but no iOS network audit has been performed.
 
-Store services may handle purchase verification and planned model-pack delivery. App code does not provide health records to those services. SDK privacy behavior and final store disclosures must be assessed against the exact release build.
+Store services may handle free app distribution and planned model-pack delivery. App code does not provide health records to those services. SDK privacy behavior and final store disclosures must be assessed against the exact release build.
 
 ## Permissions
 
 ### Android
 
-The app-owned manifest includes notifications, reboot handling for reminder rescheduling, Play licensing, and read-only Health Connect access to heart rate, steps, and weight. Camera hardware is optional.
+The app-owned manifest includes notifications, reboot handling for reminder rescheduling, and read-only Health Connect access to supported health metrics. Camera hardware is optional.
 
 The inspected merged release manifest also includes SDK-added foreground-service/data-sync, wake-lock, network-state, and signature-protected dynamic-receiver permissions. Store declarations must reflect the actual merged release manifest.
 

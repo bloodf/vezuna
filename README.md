@@ -135,4 +135,4 @@ cd website && pnpm install --frozen-lockfile && pnpm run build && pnpm test
 
 Vezuna source code is [MIT licensed](LICENSE). Original Vezuna artwork is [MIT licensed](brand/LICENSE) without trademark rights.
 
-Fonts (**Plus Jakarta Sans** and **Noto Sans** under SIL OFL 1.1), dependencies, SDKs, model weights, and prebuilt native libraries (including Llamatik) retain their own licenses and terms. Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before distributing a build. Open-source licensing and future paid store distribution (`US$9.99`) are separate.
+Fonts (**Plus Jakarta Sans** and **Noto Sans** under SIL OFL 1.1), dependencies, SDKs, model weights, and prebuilt native libraries (including Llamatik) retain their own licenses and terms. Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before distributing a build. Vezuna is **100% free** — no paid tiers, no subscriptions, and no ads.

@@ -19,6 +19,11 @@ interface PremiumLicenseGate {
     suspend fun premiumAllowed(): Boolean
 }
 
+/** Vezuna is completely free with no paid features, ads, or license gating. */
+object FreeAccessLicenseGate : PremiumLicenseGate {
+    override suspend fun premiumAllowed(): Boolean = true
+}
+
 /** One LVL round trip. [LicenseChecker] owns a HandlerThread and a service binding, so every probe must be destroyed. */
 internal interface LicenseProbe {
     fun checkAccess(callback: LicenseCheckerCallback)

@@ -2,7 +2,7 @@ import type { Locale } from '../lib/i18n';
 
 // Product facts on this page match README.md, PRIVACY.md, docs/STORE_REVIEW_DRAFT.md,
 // and the app's string catalogs:
-// - Price US$9.99: configured in both stores (docs/RELEASING.md), not yet on sale.
+// - Completely free: no paid price, no ads, no subscriptions, no paywalls.
 // - Android 8.0+ / iOS 18.5+: README.md requirements.
 // - Passphrase backups (12+ characters, no recovery, up to 24 MB): strings.xml backup_*.
 // - App lock (biometrics or passcode, 5 minutes, Android FLAG_SECURE, iOS inactive-scene cover).
@@ -96,13 +96,13 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       title: 'Vezuna: health records for your household, kept on your phone',
       description: 'Lab results, medication reminders, Health Connect & Apple Health vitals, and optional local or BYOK AI for your household — encrypted on your phone with no account or Vezuna server.',
     },
-    nav: { how: 'How it works', records: 'Features', screens: 'Screens', ai: 'Optional AI', privacy: 'Privacy', price: 'Price', faq: 'Questions', docs: 'Docs', menu: 'Menu', home: 'Vezuna home', product: 'Product', openSource: 'Open source', howItWorks: 'How it works', localData: 'Local data' },
+    nav: { how: 'How it works', records: 'Features', screens: 'Screens', ai: 'Optional AI', privacy: 'Privacy', price: 'Free', faq: 'Questions', docs: 'Docs', menu: 'Menu', home: 'Vezuna home', product: 'Product', openSource: 'Open source', howItWorks: 'How it works', localData: 'Local data' },
     hero: {
       title: 'Keep your household’s health records on your phone.',
       body: 'Import lab reports, verify every value before saving, track medications and vitals, and optionally run local or BYOK AI — encrypted on your device with no account and no Vezuna server.',
       primary: 'Read the getting-started guide', secondary: 'Explore all screens',
       facts: [
-        { term: 'Price', value: 'US$9.99 at launch' },
+        { term: 'Price', value: 'Free · No ads' },
         { term: 'Phones', value: 'Android 8.0+ and iOS 18.5+' },
         { term: 'Languages', value: 'English, Português, Español' },
       ],
@@ -211,15 +211,15 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
         { what: 'Backups', where: 'A file encrypted with your 12+ character passphrase', leaves: 'Wherever you save it. Without the passphrase nobody can open it, including us' },
         { what: 'Health Connect & Apple Health', where: 'Read-only on device with your permission, never written back', leaves: 'Never sent to any server' },
         { what: 'Optional AI (Local or BYOK)', where: 'Local GGUF runs offline; BYOK keys stay encrypted in Keystore / Keychain', leaves: 'Local models never leave the phone; opt-in BYOK sends only selected prompt text directly to your chosen provider over HTTPS' },
-        { what: 'Purchase', where: 'Handled by the App Store or Google Play', leaves: 'The store sees the purchase, never your records' },
+        { what: 'App stores', where: 'Free distribution via the App Store or Google Play', leaves: 'No purchase or ads; the store never sees your records' },
       ],
       note: 'Android encrypts the vault with AES-256-GCM using Android Keystore. iPhone uses CryptoKit AES-GCM. The Android INTERNET permission is used strictly for opt-in model downloads and opt-in BYOK Cloud AI calls — zero analytics, ads, or publisher servers. No independent security audit has been done yet.',
       policy: 'Privacy policy', details: 'Technical privacy details',
     },
     price: {
-      amount: 'US$9.99',
-      title: 'One price in the App Store and Google Play.',
-      body: 'Vezuna is a one-time paid app with no ads, no subscriptions, and no tracking. The price is set in both stores, and sales begin once store review completes.',
+      amount: 'Free',
+      title: 'Completely free. No ads, no subscriptions, no paywalls.',
+      body: 'Vezuna is 100% free on the App Store and Google Play — no paid tiers, no in-app purchases, no ads, and no tracking. Every feature is included from day one.',
       status: 'Not available to download yet. No stable release has been published.',
       primary: 'Read the getting-started guide', secondary: 'Follow the source on GitHub',
     },
@@ -275,13 +275,13 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       title: 'Vezuna: registros de saúde da família, guardados no seu celular',
       description: 'Exames, lembretes de medicamentos, dados do Google Health Connect e Apple Saúde, e IA opcional local ou BYOK para a família — criptografados no seu celular, sem conta e sem servidor.',
     },
-    nav: { how: 'Como funciona', records: 'Recursos', screens: 'Telas', ai: 'IA opcional', privacy: 'Privacidade', price: 'Preço', faq: 'Perguntas', docs: 'Docs', menu: 'Menu', home: 'Início do Vezuna', product: 'Produto', openSource: 'Código aberto', howItWorks: 'Como funciona', localData: 'Dados locais' },
+    nav: { how: 'Como funciona', records: 'Recursos', screens: 'Telas', ai: 'IA opcional', privacy: 'Privacidade', price: 'Grátis', faq: 'Perguntas', docs: 'Docs', menu: 'Menu', home: 'Início do Vezuna', product: 'Produto', openSource: 'Código aberto', howItWorks: 'Como funciona', localData: 'Dados locais' },
     hero: {
       title: 'Guarde os registros de saúde da família no seu celular.',
       body: 'Importe exames, confira cada valor antes de salvar, acompanhe medicamentos e sinais vitais e use IA local ou BYOK quando quiser — tudo criptografado no aparelho, sem conta e sem servidor do Vezuna.',
       primary: 'Ler o guia de primeiros passos', secondary: 'Ver todas as telas',
       facts: [
-        { term: 'Preço', value: 'US$9,99 no lançamento' },
+        { term: 'Preço', value: 'Grátis · Sem anúncios' },
         { term: 'Celulares', value: 'Android 8.0+ e iOS 18.5+' },
         { term: 'Idiomas', value: 'English, Português, Español' },
       ],
@@ -390,15 +390,15 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
         { what: 'Backups', where: 'Um arquivo criptografado com sua frase-senha de 12+ caracteres', leaves: 'Onde você salvar. Sem a frase-senha ninguém abre, nem a gente' },
         { what: 'Health Connect e Apple Saúde', where: 'Lidos localmente com sua permissão, nunca regravados', leaves: 'Nunca são enviados para servidores' },
         { what: 'IA opcional (Local ou BYOK)', where: 'Modelos GGUF rodam offline; chaves BYOK ficam no Keystore / Keychain', leaves: 'Modelos locais nunca saem do celular; BYOK envia só o prompt escolhido direto ao seu provedor via HTTPS' },
-        { what: 'Compra', where: 'Feita pela App Store ou Google Play', leaves: 'A loja vê a compra, nunca seus registros' },
+        { what: 'Lojas de aplicativos', where: 'Distribuição gratuita na App Store e no Google Play', leaves: 'Sem compra nem anúncios; a loja nunca vê seus registros' },
       ],
       note: 'No Android, o cofre usa AES-256-GCM com chave no Android Keystore. No iPhone, CryptoKit AES-GCM. A permissão INTERNET no Android existe estritamente para downloads opcionais de modelos e chamadas opcionais de API BYOK — zero analítica, anúncios ou servidor próprio. Ainda não houve auditoria de segurança independente.',
       policy: 'Política de privacidade', details: 'Detalhes técnicos de privacidade (em inglês)',
     },
     price: {
-      amount: 'US$9,99',
-      title: 'Um preço só, na App Store e no Google Play.',
-      body: 'O Vezuna é um app pago uma única vez, sem anúncios, sem assinatura e sem rastreamento. O preço está definido nas duas lojas e as vendas começam após a aprovação.',
+      amount: 'Grátis',
+      title: 'Totalmente gratuito. Sem anúncios, sem assinatura, sem recursos pagos.',
+      body: 'O Vezuna é 100% gratuito na App Store e no Google Play — sem planos pagos, sem compras no app, sem anúncios e sem rastreamento. Todos os recursos estão incluídos desde o início.',
       status: 'Ainda não dá para baixar. Nenhuma versão estável foi publicada.',
       primary: 'Ler o guia de primeiros passos', secondary: 'Acompanhar o código no GitHub',
     },
@@ -454,13 +454,13 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       title: 'Vezuna: registros de salud de tu familia, guardados en tu teléfono',
       description: 'Análisis, recordatorios de medicamentos, datos de Health Connect y Apple Salud, e IA opcional local o BYOK para tu familia — cifrados en tu teléfono, sin cuenta ni servidor.',
     },
-    nav: { how: 'Cómo funciona', records: 'Funciones', screens: 'Pantallas', ai: 'IA opcional', privacy: 'Privacidad', price: 'Precio', faq: 'Preguntas', docs: 'Docs', menu: 'Menú', home: 'Inicio de Vezuna', product: 'Producto', openSource: 'Código abierto', howItWorks: 'Cómo funciona', localData: 'Datos locales' },
+    nav: { how: 'Cómo funciona', records: 'Funciones', screens: 'Pantallas', ai: 'IA opcional', privacy: 'Privacidad', price: 'Gratis', faq: 'Preguntas', docs: 'Docs', menu: 'Menú', home: 'Inicio de Vezuna', product: 'Producto', openSource: 'Código abierto', howItWorks: 'Cómo funciona', localData: 'Datos locales' },
     hero: {
       title: 'Guarda los registros de salud de tu familia en tu teléfono.',
       body: 'Importa análisis, revisa cada valor antes de guardarlo, controla medicamentos y signos vitales, y usa IA local o BYOK si lo deseas — cifrado en tu dispositivo, sin cuenta ni servidor de Vezuna.',
       primary: 'Leer la guía de inicio', secondary: 'Ver todas las pantallas',
       facts: [
-        { term: 'Precio', value: 'US$9,99 en el lanzamiento' },
+        { term: 'Precio', value: 'Gratis · Sin anuncios' },
         { term: 'Teléfonos', value: 'Android 8.0+ y iOS 18.5+' },
         { term: 'Idiomas', value: 'English, Português, Español' },
       ],
@@ -569,15 +569,15 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
         { what: 'Copias de seguridad', where: 'Un archivo cifrado con tu frase de 12+ caracteres', leaves: 'Donde lo guardes. Sin la frase nadie puede abrirlo, ni nosotros' },
         { what: 'Health Connect y Apple Salud', where: 'Se leen localmente con tu permiso, nunca se modifican', leaves: 'Nunca se envían a ningún servidor' },
         { what: 'IA opcional (Local o BYOK)', where: 'Modelos GGUF locales sin conexión; claves BYOK en Keystore / Keychain', leaves: 'Los modelos locales nunca salen del teléfono; BYOK envía solo el texto elegido directo a tu proveedor vía HTTPS' },
-        { what: 'Compra', where: 'La gestiona App Store o Google Play', leaves: 'La tienda ve la compra, nunca tus registros' },
+        { what: 'Tiendas de apps', where: 'Distribución gratuita en App Store y Google Play', leaves: 'Sin compras ni anuncios; la tienda nunca ve tus registros' },
       ],
       note: 'En Android, el almacén usa AES-256-GCM con Android Keystore. En iPhone, CryptoKit AES-GCM. El permiso INTERNET en Android se usa solo para descargas opcionales de modelos y llamadas BYOK — sin analítica, anuncios ni servidor propio. Todavía no hay auditoría de seguridad independiente.',
       policy: 'Política de privacidad', details: 'Detalles técnicos de privacidad (en inglés)',
     },
     price: {
-      amount: 'US$9,99',
-      title: 'Un solo precio en App Store y Google Play.',
-      body: 'Vezuna es una app de pago único, sin anuncios ni suscripciones. El precio ya está fijado en ambas tiendas y la venta empieza al terminar la revisión.',
+      amount: 'Gratis',
+      title: 'Totalmente gratis. Sin anuncios, sin suscripciones ni pagos.',
+      body: 'Vezuna es 100% gratis en App Store y Google Play — sin funciones de pago, sin compras dentro de la app, sin anuncios y sin rastreo. Todas las funciones están incluidas desde el primer día.',
       status: 'Todavía no se puede descargar. No se ha publicado una versión estable.',
       primary: 'Leer la guía de inicio', secondary: 'Seguir el código en GitHub',
     },
@@ -642,7 +642,7 @@ export const supportCopy: Record<Locale, SupportCopy> = {
   en: {
     title: 'Get help without sharing your records.',
     intro: 'Support is run by the developer on a best-effort basis. There is no response-time commitment.',
-    emailTitle: 'Email', emailBody: 'For questions about the app, purchases, or privacy.',
+    emailTitle: 'Email', emailBody: 'For questions about the app, support, or privacy.',
     generalTitle: 'Questions and bug reports', generalBody: 'Open a GitHub issue. Include the platform, the app version or commit, and the steps that reproduce the problem.', action: 'Open GitHub issues',
     securityTitle: 'Security reports', securityBody: 'Open the repository’s Security tab and choose “Report a vulnerability”. Include the platform, version or commit, reproduction steps, impact, and a suggested fix if you have one. This uses GitHub private vulnerability reporting.', securityAction: 'Open the Security tab',
     fallback: 'If private reporting is unavailable, open a public issue only to ask for a private channel. Leave out vulnerability details and exploit steps.',
@@ -651,7 +651,7 @@ export const supportCopy: Record<Locale, SupportCopy> = {
   'pt-br': {
     title: 'Peça ajuda sem compartilhar seus registros.',
     intro: 'O suporte é feito pelo desenvolvedor, com melhor esforço. Não há compromisso de tempo de resposta.',
-    emailTitle: 'E-mail', emailBody: 'Para dúvidas sobre o app, compras ou privacidade.',
+    emailTitle: 'E-mail', emailBody: 'Para dúvidas sobre o app, suporte ou privacidade.',
     generalTitle: 'Dúvidas e problemas', generalBody: 'Abra uma issue no GitHub. Informe a plataforma, a versão do app ou o commit e os passos que reproduzem o problema.', action: 'Abrir issues no GitHub',
     securityTitle: 'Relatórios de segurança', securityBody: 'Na aba Security do repositório, escolha “Report a vulnerability”. Informe plataforma, versão ou commit, passos de reprodução, impacto e uma correção sugerida, se houver. O canal é o relatório privado de vulnerabilidades do GitHub.', securityAction: 'Abrir a aba Security',
     fallback: 'Se o canal privado não estiver disponível, abra uma issue pública só para pedir um canal privado. Deixe de fora detalhes da vulnerabilidade e passos de exploração.',
@@ -660,7 +660,7 @@ export const supportCopy: Record<Locale, SupportCopy> = {
   es: {
     title: 'Recibe ayuda sin compartir tus registros.',
     intro: 'El soporte lo atiende el desarrollador con el mejor esfuerzo. No hay compromiso de tiempo de respuesta.',
-    emailTitle: 'Correo', emailBody: 'Para preguntas sobre la app, compras o privacidad.',
+    emailTitle: 'Correo', emailBody: 'Para preguntas sobre la app, soporte o privacidad.',
     generalTitle: 'Preguntas y errores', generalBody: 'Abre una issue en GitHub. Indica la plataforma, la versión de la app o el commit y los pasos que reproducen el problema.', action: 'Abrir issues en GitHub',
     securityTitle: 'Informes de seguridad', securityBody: 'En la pestaña Security del repositorio, elige “Report a vulnerability”. Indica plataforma, versión o commit, pasos de reproducción, impacto y una corrección sugerida si la tienes. El canal es el informe privado de vulnerabilidades de GitHub.', securityAction: 'Abrir la pestaña Security',
     fallback: 'Si el canal privado no está disponible, abre una issue pública solo para pedir un canal privado. Deja fuera los detalles de la vulnerabilidad y los pasos de explotación.',

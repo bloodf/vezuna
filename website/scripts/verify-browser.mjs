@@ -62,7 +62,9 @@ try {
   assert(await page.locator('.screen img').count() >= 6, 'Expected at least six real app captures');
   const heroImage = page.locator('.hero .hero-device-primary .screen img');
   assert.equal(await heroImage.getAttribute('loading'), 'eager', 'Hero capture must not lazy-load');
-  assert((await page.locator('#price').innerText()).includes('US$9.99'));
+  const priceText = await page.locator('#price').innerText();
+  assert(priceText.includes('Completely free'), 'Price section must state Vezuna is completely free');
+  assert(!/9[.,]99/.test(priceText), 'Price section must not contain a paid price');
   assert((await page.locator('.price-status').innerText()).includes('No stable release has been published'));
   assert.equal(await page.locator('#price a[rel="external"]').getAttribute('href'), 'https://github.com/bloodf/vezuna');
   assert.equal(await page.locator('.data-map tbody tr').count(), 6, 'Privacy data map rows missing');

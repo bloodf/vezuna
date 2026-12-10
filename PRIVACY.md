@@ -23,7 +23,7 @@ This document describes what the Vezuna source code does with data, as of this r
 
 ## Permissions
 
-Android (`composeApp/src/main/AndroidManifest.xml`): `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` (reschedule reminders), `com.android.vending.CHECK_LICENSE` (Play licensing), and Health Connect read permissions for heart rate, steps, and weight. Camera is optional (`android.hardware.camera.any` not required).
+Android (`composeApp/src/main/AndroidManifest.xml`): `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` (reschedule reminders), `SCHEDULE_EXACT_ALARM`, `INTERNET` (opt-in verified model downloads and opt-in BYOK Cloud AI only), and read-only Health Connect permissions for supported health metrics. Camera is optional (`android.hardware.camera.any` not required).
 
 The merged release manifest inspected on 2026-10-31 also contains SDK-added `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, and the app's signature-protected dynamic-receiver permission. It has no `INTERNET` permission. Store declarations must reflect the merged release manifest and its services, not only the app-owned source manifest.
 
@@ -41,7 +41,7 @@ Encryption does not protect data once the user exports or shares it. Shared PDFs
 
 The app itself does not send health data anywhere. Platform and store services still run on the device and have their own privacy terms:
 
-- Google Play (license check, Play Asset Delivery for model packs) and Apple App Store (StoreKit `AppTransaction`, Apple-hosted assets). These handle purchase verification and model-pack delivery. They are not given health records by app code.
+- Google Play (free app distribution, Play Asset Delivery for model packs) and Apple App Store (free app distribution, Apple-hosted assets). Vezuna is completely free with no paid features, ads, or license gating. Store services are not given health records by app code.
 - Google ML Kit text recognition is used for Android OCR. Its Latin model is bundled with the dependency; Google's ML Kit terms apply.
 - Health Connect, HealthKit, and the system share sheet.
 

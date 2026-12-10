@@ -18,10 +18,15 @@ test('all three task-led headlines are present', () => {
 
 test('marketing avoids unverified commercial promises', () => {
   assert(!/waitlist|testimonial|apps\.apple\.com|play\.google\.com|download now|rating/i.test(marketing));
-  // The only price is the owner-confirmed store price, and it must stay prospective.
-  const prices = [...marketing.matchAll(/US\$\s?\d+[.,]\d{2}/g)].map((match) => match[0].replace(',', '.'));
-  assert(prices.length > 0, 'Price is missing');
-  assert(prices.every((price) => price === 'US$9.99'), `Unexpected price: ${prices.join(', ')}`);
+  // Vezuna is 100% free with no ads, no paid price, and honest pre-release status.
+  const prices = [...marketing.matchAll(/US\$\s?\d+[.,]\d{2}/g)];
+  assert.equal(prices.length, 0, `Unexpected paid price in marketing copy: ${prices.map((m) => m[0]).join(', ')}`);
+  assert(marketing.includes('Completely free'));
+  assert(marketing.includes('No ads'));
+  assert(marketing.includes('Totalmente gratuito'));
+  assert(marketing.includes('Sem anúncios'));
+  assert(marketing.includes('Totalmente gratis'));
+  assert(marketing.includes('Sin anuncios'));
   assert(/no stable release (?:has been|is) published/i.test(marketing));
   assert(/Nenhuma versão estável foi publicada/.test(marketing));
   assert(/No se ha publicado una versión estable/.test(marketing));

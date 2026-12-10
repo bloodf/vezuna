@@ -10,7 +10,6 @@
     <!-- Exact dose reminders. USE_EXACT_ALARM is reserved for alarm-clock/calendar apps under Play policy, so the
          user-grantable SCHEDULE_EXACT_ALARM is used with an inexact fallback. See docs/EXACT_ALARMS.md. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="com.android.vending.CHECK_LICENSE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />

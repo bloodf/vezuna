@@ -3,7 +3,7 @@ package app.vezuna
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.vezuna.license.PlayLvlLicenseGate
+import app.vezuna.license.FreeAccessLicenseGate
 import app.vezuna.llm.InstalledModelManager
 import app.vezuna.llm.LocalHealthChat
 import app.vezuna.llm.ModelCatalog
@@ -31,7 +31,7 @@ class AndroidSessionViewModel(
     private val llm = llamatikLocalLlm()
     private val cloudAiStore = CloudAiConfigStore(app.vault)
     private val cloudLlm = CloudHealthLlm({ cloudAiStore.state.value })
-    private val licenseGate = PlayLvlLicenseGate(app)
+    private val licenseGate = FreeAccessLicenseGate
     private val modelManager = InstalledModelManager(ModelCatalog.unconfigured(), app.modelFiles, llm, AndroidDeviceCapacity(app), AndroidModelLoadAdmission(app))
 
     val modelLoader = PlayAssetPackLoader(app, licenseGate)

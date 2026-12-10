@@ -13,7 +13,7 @@ import type { Screenshot } from './marketing';
  *   app string catalogs in shared/.../composeResources/values/strings.xml.
  * - The Android manifest declares android.permission.INTERNET strictly for opt-in verified GGUF model
  *   downloads and opt-in BYOK Cloud AI API calls; there are no analytics, ads, or publisher servers.
- * - README.md states that paid store distribution and open-source licensing are independent.
+ * - README.md states that Vezuna is completely free (no ads, no paid tiers) and open-source licensed under MIT.
  *
  * The pages never promise a published store build or a clinical outcome. Optional AI (5-model local GGUF
  * catalog or opt-in BYOK Cloud AI) is off by default and never required for records, reminders, or exports.
@@ -754,7 +754,7 @@ export const localDataCopy: Record<Locale, LocalDataCopy> = {
         { what: 'Health Connect and Apple Health', where: 'Read with your permission, never written', leaves: 'Never sent anywhere' },
         { what: 'Original report files', where: 'App-private storage, attached to the profile that imported them', leaves: 'Only inside a backup, or when you delete them' },
         { what: 'Reminders', where: 'Scheduled locally on the device', leaves: 'Never. They are not sent to a push service' },
-        { what: 'Purchase', where: 'Handled by the App Store or Google Play', leaves: 'The store sees the purchase, never your records' },
+        { what: 'App stores', where: 'Free distribution via the App Store or Google Play', leaves: 'No purchase or ads; the store never sees your records' },
       ],
     },
     keys: {
@@ -822,7 +822,7 @@ export const localDataCopy: Record<Locale, LocalDataCopy> = {
         { what: 'Health Connect e Apple Saúde', where: 'Lidos com a sua permissão, nunca alterados', leaves: 'Nunca são enviados' },
         { what: 'Arquivos originais dos laudos', where: 'Armazenamento privado do app, ligados ao perfil que os importou', leaves: 'Só dentro de um backup, ou quando você os apaga' },
         { what: 'Lembretes', where: 'Agendados localmente no aparelho', leaves: 'Nunca. Não vão para nenhum serviço de push' },
-        { what: 'Compra', where: 'Feita pela App Store ou pelo Google Play', leaves: 'A loja vê a compra, nunca os registros' },
+        { what: 'Lojas de aplicativos', where: 'Distribuição gratuita na App Store e no Google Play', leaves: 'Sem compra nem anúncios; a loja nunca vê seus registros' },
       ],
     },
     keys: {
@@ -890,7 +890,7 @@ export const localDataCopy: Record<Locale, LocalDataCopy> = {
         { what: 'Health Connect y Apple Salud', where: 'Se leen con tu permiso, nunca se modifican', leaves: 'Nunca se envían' },
         { what: 'Archivos originales de los informes', where: 'Almacenamiento privado de la app, unidos al perfil que los importó', leaves: 'Solo dentro de una copia, o cuando los borras' },
         { what: 'Recordatorios', where: 'Programados localmente en el dispositivo', leaves: 'Nunca. No van a ningún servicio de push' },
-        { what: 'Compra', where: 'La gestiona App Store o Google Play', leaves: 'La tienda ve la compra, nunca tus registros' },
+        { what: 'Tiendas de apps', where: 'Distribución gratuita en App Store y Google Play', leaves: 'Sin compras ni anuncios; la tienda nunca ve tus registros' },
       ],
     },
     keys: {

@@ -42,7 +42,7 @@ You may also optionally configure your own API key for Anthropic, OpenAI, or a c
 
 Generated answers can be wrong and are not medical advice. Model installation, cloud APIs, and AI activation are separate from access to your records and exports. Available model packs depend on the released version and device support.
 
-Google Play and the App Store handle purchases, license verification, and any store-hosted asset downloads under their own terms. They may process store-account, transaction, device, and delivery information. Vezuna app code does not provide your health records to these services.
+Vezuna is completely free with no paid features, subscriptions, or ads. Google Play and the App Store handle free app distribution and any store-hosted asset downloads under their own terms. They may process store-account, device, and delivery information. Vezuna app code does not provide your health records to these services.
 
 Third-party software
 

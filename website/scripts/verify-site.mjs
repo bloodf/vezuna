@@ -22,9 +22,9 @@ const fileForUrl = (url) => {
   return join(dist, path.replace(/\/$/, ''), 'index.html');
 };
 const requiredText = {
-  '/': ['Keep your household’s health records on your phone.', 'US$9.99', 'No stable release has been published', 'Android 8.0', 'iOS 18.5', 'does not diagnose', 'never depend on AI', 'screen-en-today-800.webp', 'screen-en-ai-800.webp'],
-  '/pt-br': ['Guarde os registros de saúde da família no seu celular.', 'US$9,99', 'Nenhuma versão estável foi publicada', 'Não diagnostica', 'screen-pt-today-800.webp', 'screen-pt-ai-800.webp'],
-  '/es': ['Guarda los registros de salud de tu familia en tu teléfono.', 'US$9,99', 'No se ha publicado una versión estable', 'No diagnostica'],
+  '/': ['Keep your household’s health records on your phone.', 'Completely free', 'No ads', 'No stable release has been published', 'Android 8.0', 'iOS 18.5', 'does not diagnose', 'never depend on AI', 'screen-en-today-800.webp', 'screen-en-ai-800.webp'],
+  '/pt-br': ['Guarde os registros de saúde da família no seu celular.', 'Totalmente gratuito', 'Sem anúncios', 'Nenhuma versão estável foi publicada', 'Não diagnostica', 'screen-pt-today-800.webp', 'screen-pt-ai-800.webp'],
+  '/es': ['Guarda los registros de salud de tu familia en tu teléfono.', 'Totalmente gratis', 'Sin anuncios', 'No se ha publicado una versión estable', 'No diagnostica'],
   '/docs/developers': ['JDK 17', 'Android SDK API 37', 'iOS 26 SDK', 'EAS Submit', 'app.vezuna'],
   '/docs/privacy-and-data': ['same device key', 'passphrase', 'App lock', 'Denying health permissions', 'Vercel'],
   '/privacy': ['Vezuna privacy policy', 'Publisher and contact', 'Vercel hosts the website'],
@@ -59,7 +59,7 @@ for (const route of routes) {
   assert(html.includes('rel="canonical"'), `Missing canonical: ${route}`);
   assert(html.includes('property="og:image"'), `Missing social preview: ${route}`);
   assert(html.includes('/fonts/NotoSans-Regular-latin.woff2'), `Missing local font preload: ${route}`);
-  assert(!/TODO:|PLACEHOLDER|lorem ipsum|example\.com/i.test(html), `Placeholder content: ${route}`);
+  assert(!/TODO:|PLACEHOLDER|lorem ipsum|example\.com|US\$\s?9[.,]99/i.test(html), `Placeholder or stale price content: ${route}`);
   for (const text of requiredText[route] ?? []) assert(html.includes(text), `Missing required claim on ${route}: ${text}`);
   for (const image of html.matchAll(/<img\b[^>]*>/g)) assert(/\balt="[^"]*"/.test(image[0]), `Missing image alt on ${route}`);
 }

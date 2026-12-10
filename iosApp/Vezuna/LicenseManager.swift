@@ -17,8 +17,8 @@ struct FeaturePolicy {
     static let recordsAccessible = true
     static let exportAccessible = true
 
-    static func canActivateModel(premiumActive: Bool) -> Bool { premiumActive }
-    static func canUseAI(premiumActive: Bool, modelLoaded: Bool) -> Bool { premiumActive && modelLoaded }
+    static func canActivateModel(premiumActive: Bool) -> Bool { true }
+    static func canUseAI(premiumActive: Bool, modelLoaded: Bool) -> Bool { modelLoaded }
 }
 
 final class LicenseManager: NSObject, ObservableObject, NativeLicenseProvider {
@@ -53,12 +53,8 @@ final class LicenseManager: NSObject, ObservableObject, NativeLicenseProvider {
     }
 
     func isPremiumActive() -> Bool {
-        switch state {
-        case .activeVerified, .activeOfflineUntil:
-            return true
-        case .inactive, .verificationFailed:
-            return false
-        }
+        // Vezuna is completely free with no paid features, ads, or store license gating.
+        return true
     }
 
     /// Debounced refresh for launch and foreground. Never gates records or exports.
