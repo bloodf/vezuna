@@ -346,7 +346,7 @@ object IosRuntime {
                 snapshotProvider = capacity::loadMemorySnapshot,
             )
             val cloudStore = app.vezuna.llm.CloudAiConfigStore(vault).also { it.load() }
-            val cloudLlm = app.vezuna.llm.CloudHealthLlm({ cloudStore.state.value })
+            val cloudLlm = app.vezuna.llm.CloudHealthLlm({ cloudStore.state.value }, configStore = cloudStore)
             val manager = InstalledModelManager(catalog, files, llm, capacity, admission)
             controller = AppController(repository, manager, LocalHealthChat(repository, llm, cloudConfig = cloudStore, cloudLlm = cloudLlm), backup = BackupService(vault), sourceStore = VaultSourceFileStore(vault),
                 warn = { message, error -> println("Vezuna: $message (${error::class.simpleName})") },

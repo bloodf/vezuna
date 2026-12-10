@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.provider.Settings
 import app.vezuna.ui.more.MorePlatform
 import app.vezuna.importer.AndroidSourcePicker
+import app.vezuna.llm.AndroidChatGptOAuthLauncher
 import app.vezuna.llm.ModelDownloadStatus
 import app.vezuna.llm.ModelPackLoadState
 import app.vezuna.llm.PlayAssetPackLoader
@@ -115,6 +116,9 @@ fun VezunaAndroidApp(
             },
             nativeBusy = nativeBusy,
             modelDownloadStatus = downloadStatus,
+            onChatGptSignIn = controller.cloudAi?.let { store ->
+                { AndroidChatGptOAuthLauncher.signIn(context, store) }
+            },
         )
     }
 }

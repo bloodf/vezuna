@@ -22,6 +22,8 @@ enum class VitalSeriesKind {
     DISTANCE_KM,
     HEIGHT_CM,
     BODY_FAT_PERCENT,
+    HRV_RMSSD_MS,
+    TOTAL_CALORIES,
 }
 
 /** Device measurement trends. Display names are left to the UI (key off [VitalSeriesKind]); one record per day is assumed, the last wins. Steps and heart rate are daily summaries; weight and clinical device readings are dated individually. */
@@ -66,6 +68,8 @@ object VitalTrends {
             VitalSeriesKind.DISTANCE_KM -> metricSeries(HealthMetricKind.DISTANCE_KM, "km", 2, Granularity.DAILY_SUMMARY)
             VitalSeriesKind.HEIGHT_CM -> metricSeries(HealthMetricKind.HEIGHT_CM, "cm", 1)
             VitalSeriesKind.BODY_FAT_PERCENT -> metricSeries(HealthMetricKind.BODY_FAT_PERCENT, "%", 1)
+            VitalSeriesKind.HRV_RMSSD_MS -> metricSeries(HealthMetricKind.HRV_RMSSD_MS, "ms", 0)
+            VitalSeriesKind.TOTAL_CALORIES -> metricSeries(HealthMetricKind.TOTAL_CALORIES, "kcal", 0, Granularity.DAILY_SUMMARY)
         }
         return TrendEngine.series(kind.name, name, unit, raw, range, today)
     }

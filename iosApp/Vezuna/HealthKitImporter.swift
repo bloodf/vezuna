@@ -58,7 +58,9 @@ final class HealthKitImporter: HealthImporting {
         HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
         HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning),
         HKObjectType.quantityType(forIdentifier: .height),
-        HKObjectType.quantityType(forIdentifier: .bodyFatPercentage)
+        HKObjectType.quantityType(forIdentifier: .bodyFatPercentage),
+        HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
+        HKObjectType.quantityType(forIdentifier: .basalEnergyBurned)
     ].compactMap { $0 })
 
     func invalidate() {
@@ -185,6 +187,8 @@ final class HealthKitImporter: HealthImporting {
         out += await dailySumMetrics(.distanceWalkingRunning, kind: "DISTANCE_KM", unit: .meterUnit(with: .kilo), from: from)
         out += await quantitySamples(.height, kind: "HEIGHT_CM", unit: .meterUnit(with: .centi), from: from)
         out += await quantitySamples(.bodyFatPercentage, kind: "BODY_FAT_PERCENT", unit: .percent(), multiplier: 100.0, from: from)
+        out += await quantitySamples(.heartRateVariabilitySDNN, kind: "HRV_RMSSD_MS", unit: .secondUnit(with: .milli), from: from)
+        out += await dailySumMetrics(.basalEnergyBurned, kind: "TOTAL_CALORIES", unit: .kilocalorie(), from: from)
         return out
     }
 

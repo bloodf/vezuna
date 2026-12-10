@@ -26,11 +26,12 @@ class LocalHealthChat(
         data: ProfileData,
         selectedObservationIds: Set<String>,
         question: String,
+        screenContext: AiScreenContext? = null,
         onPartial: (String) -> Unit = {},
     ): ChatMessage {
         if (question.isBlank()) failMessage(L10nKey.ENTER_QUESTION)
         val profileId = data.profile.profileId
-        val prompt = HealthPromptBuilder.build(data, selectedObservationIds, question, language())
+        val prompt = HealthPromptBuilder.build(data, selectedObservationIds, question, language(), screenContext)
         val activeEngine = if (cloudConfig?.state?.value?.mode == AiBackendMode.CLOUD && cloudLlm != null) cloudLlm else llm
         val text = StringBuilder()
         activeEngine.generateStream(prompt).collect { chunk ->

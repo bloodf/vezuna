@@ -13,7 +13,6 @@ import app.vezuna.ui.AppScreen
 import app.vezuna.ui.components.EmptyState
 import app.vezuna.ui.components.FocusedTaskScaffold
 import app.vezuna.ui.components.SegmentedControl
-import app.vezuna.ui.nav.RootScaffold
 import app.vezuna.ui.nav.RouteContext
 import vezuna.shared.generated.resources.Res
 import vezuna.shared.generated.resources.ill_trend_empty
@@ -21,7 +20,7 @@ import vezuna.shared.generated.resources.ill_trend_empty
 /** Lane L5: Trends (labs and device measurements), one test or measurement over time, and device connections. */
 object TrendsRoutes {
     @Composable
-    fun Trends(ctx: RouteContext) = RootScaffold(ctx, vitaText(L10nKey.NAV_TRENDS), vitaText(L10nKey.TR_SUBTITLE)) {
+    fun Trends(ctx: RouteContext) = FocusedTaskScaffold(vitaText(L10nKey.NAV_TRENDS), ctx::back) {
         WithProfile(ctx) { data ->
             var device by rememberSaveable { mutableStateOf(false) }
             TrendColumn {

@@ -26,11 +26,14 @@ data class ParsedOcrMeasurement(
 object OcrTextParser {
     private const val NUMBER = "[+-]?(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+\\.\\d+|\\d+(?:,\\d+)?)"
     private val UNITS = listOf(
-        "ng/mL FEU", "µUI/mL", "μUI/mL", "uUI/mL", "mUI/mL", "UI/mL", "U/mL",
-        "ng/dL", "ng/mL", "pg/mL", "µg/dL", "μg/dL", "ug/dL", "µg/L", "μg/L", "ug/L",
+        "mL/min/1,73m²", "mL/min/1.73m²", "mL/min/1,73m2", "mL/min/1.73m2", "mL/min",
+        "ng/mL FEU", "µUI/mL", "μUI/mL", "uUI/mL", "mUI/mL", "mUI/L", "UI/mL", "U/mL",
+        "kUA/L", "kU/L",
+        "ng/dL", "ng/mL", "ng/L", "pg/mL", "µg/dL", "μg/dL", "ug/dL", "µg/L", "μg/L", "ug/L",
         "mg/dL", "mg/L", "g/dL", "g/L", "mmol/L", "µmol/L", "μmol/L", "umol/L", "nmol/L",
+        "milhões/µL", "milhões/μL", "milhões/mm³", "milhoes/uL",
         "10^12/L", "10^9/L", "10^6/µL", "10^6/μL", "10^3/µL", "10^3/μL",
-        "U/L", "UI/L", "/µL", "/μL", "/uL", "/mL", "fL", "%",
+        "U/L", "UI/L", "/µL", "/μL", "/uL", "/mL", "fL", "pg", "%", "segundos", "seg",
         "/mm3", "/mm³", "10^3/mm3", "10^3/mm³", "10^6/mm3", "10^6/mm³", "10³/µL", "10³/μL", "10³/mm³", "10⁶/µL", "mEq/L", "mIU/mL", "mIU/L", "IU/mL", "IU/L", "mm/h",
     ).sortedByDescending { it.length }
     private val UNIT_PATTERN = UNITS.joinToString("|") { Regex.escape(it) }
@@ -58,14 +61,17 @@ object OcrTextParser {
     private val LEADING_DATE = Regex("^(\\d{2}/\\d{2}/\\d{4})\\s+(.+)$")
     private val SKIP_PREFIXES = listOf(
         "resultado", "resultados", "material", "metodo", "nota", "notas", "observacao", "referencia",
-        "historico", "tabela de referencia", "pagina", "assinatura", "validacao", "autenticacao", "cnes",
+        "historico", "tabela de referencia", "intervalo de referencia", "alteracao de intervalo",
+        "dentro do intervalo", "abaixo do intervalo", "acima do intervalo",
+        "pagina", "assinatura", "validacao", "autenticacao", "cnes",
         "dasa", "rua ", "avenida ", "av. ", "paciente", "nascimento", "laboratorio", "medico", "crm",
     )
     private val SKIP_CONTAINS = listOf(
         "a conclusao diagnostica", "valores de referencia", "bibliogra", "codigo de validacao",
     )
     private val NON_ANALYTE_PREFIXES = listOf(
-        "desejavel", "normal", "baixo", "alto", "risco", "homens", "mulheres", "adultos", "prematuros",
+        "desejavel", "normal", "baixo", "moderado", "alto", "muito alto", "limitrofe", "otimo",
+        "deficiente", "indeterminado", "esperado", "risco", "homens", "mulheres", "adultos", "prematuros",
         "populacao saudavel", "com jejum", "extremo", "quando os niveis", "os valores de", "sensibilidade do metodo",
         "valor de referencia", "inferior a", "superior a", "* valor padrao",
     )

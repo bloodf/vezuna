@@ -13,6 +13,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
+import app.vezuna.llm.AiScreenContext
+import app.vezuna.llm.CloudAiConfig
 import app.vezuna.llm.ModelDownloadStatus
 import app.vezuna.llm.ModelPack
 import app.vezuna.llm.ModelPackSource
@@ -82,6 +84,10 @@ class RouteContext(
     val reminders: ReminderPlatformState?,
     val nativeActions: NativeActions,
     val modelDownloadStatus: ModelDownloadStatus = ModelDownloadStatus.Idle,
+    val openAiChat: (AiScreenContext?) -> Unit = {},
+    val activeAiContext: AiScreenContext? = null,
+    val onClearAiContext: () -> Unit = {},
+    val onChatGptSignIn: (suspend () -> CloudAiConfig)? = null,
 ) {
     fun navigate(screen: AppScreen) = controller.navigate(screen)
 

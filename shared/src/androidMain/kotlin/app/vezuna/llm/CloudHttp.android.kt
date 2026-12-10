@@ -14,19 +14,27 @@ actual suspend fun postCloudJson(
     headers: Map<String, String>,
     body: String,
     timeoutMs: Long,
-): CloudHttpResponse = executeCloudHttp("POST", url, headers, body, timeoutMs)
+): CloudHttpResponse = executeCloudHttp("POST", url, headers, body, "application/json; charset=utf-8", timeoutMs)
 
 actual suspend fun getCloudJson(
     url: String,
     headers: Map<String, String>,
     timeoutMs: Long,
-): CloudHttpResponse = executeCloudHttp("GET", url, headers, null, timeoutMs)
+): CloudHttpResponse = executeCloudHttp("GET", url, headers, null, null, timeoutMs)
+
+actual suspend fun postCloudForm(
+    url: String,
+    headers: Map<String, String>,
+    formBody: String,
+    timeoutMs: Long,
+): CloudHttpResponse = executeCloudHttp("POST", url, headers, formBody, "application/x-www-form-urlencoded; charset=utf-8", timeoutMs)
 
 private suspend fun executeCloudHttp(
     method: String,
     url: String,
     headers: Map<String, String>,
     body: String?,
+    contentType: String?,
     timeoutMs: Long,
 ): CloudHttpResponse = withContext(Dispatchers.IO) {
     require(isAllowedCloudEndpoint(url)) { "Cloud API endpoint must use HTTPS (or localhost)." }
@@ -38,7 +46,7 @@ private suspend fun executeCloudHttp(
         setRequestProperty("Accept", "application/json")
         if (body != null) {
             doOutput = true
-            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (contentType != null) setRequestProperty("Content-Type", contentType)
         }
         headers.forEach { (k, v) -> setRequestProperty(k, v) }
     }

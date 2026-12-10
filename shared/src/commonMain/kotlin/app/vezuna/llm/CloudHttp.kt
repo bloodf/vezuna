@@ -68,3 +68,10 @@ expect suspend fun getCloudJson(
     headers: Map<String, String>,
     timeoutMs: Long = 30_000L,
 ): CloudHttpResponse
+
+expect suspend fun postCloudForm(
+    url: String,
+    headers: Map<String, String> = emptyMap(),
+    formBody: String,
+    timeoutMs: Long = 30_000L,
+): CloudHttpResponse

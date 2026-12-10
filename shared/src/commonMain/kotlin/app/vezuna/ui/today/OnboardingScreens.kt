@@ -89,7 +89,8 @@ internal fun OnboardingFlow(ctx: RouteContext) {
         0 -> WelcomeScreen(ctx, onStart = { step = 1 })
         1 -> FirstProfileScreen(ctx, onBack = { step = 0 }, onDone = { step = 2 }, finish = false)
         2 -> OptionalSetupScreen(ctx, notifications = true, onNext = { step = 3 })
-        else -> OptionalSetupScreen(ctx, notifications = false, onNext = { ctx.controller.skipOnboarding() })
+        3 -> OptionalSetupScreen(ctx, notifications = false, onNext = { step = 4 })
+        else -> OnboardingAiSetupScreen(ctx, onDone = { ctx.controller.skipOnboarding() })
     }
 }
 
@@ -145,7 +146,7 @@ private fun OptionalSetupScreen(ctx: RouteContext, notifications: Boolean, onNex
                 }
             }, Modifier.fillMaxWidth(), loading = busy)
         }
-        TertiaryButton(vitaText(if (notifications) L10nKey.CONTINUE_ACTION else L10nKey.DONE_ACTION), onNext, Modifier.fillMaxWidth(), enabled = !busy)
+        TertiaryButton(vitaText(L10nKey.CONTINUE_ACTION), onNext, Modifier.fillMaxWidth(), enabled = !busy)
     }
 }
 

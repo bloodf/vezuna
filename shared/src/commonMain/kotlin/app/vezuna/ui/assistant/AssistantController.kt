@@ -1,6 +1,7 @@
 package app.vezuna.ui.assistant
 
 import app.vezuna.data.VezunaRepository
+import app.vezuna.llm.AiScreenContext
 import app.vezuna.llm.LocalHealthChat
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.message
@@ -32,7 +33,11 @@ internal class AssistantController(
     private fun isOpen(profileId: String) = core.mutableState.value.data?.profile?.profileId == profileId
 
     /** Only the current request may update the composer or report a persisted answer. */
-    suspend fun ask(question: String): Boolean {
+    suspend fun ask(
+        question: String,
+        screenContext: AiScreenContext? = null,
+        observationIdsOverride: Set<String>? = null,
+    ): Boolean {
         val request = Any()
         askJob?.cancel()
         activeRequest = request
@@ -47,7 +52,8 @@ internal class AssistantController(
             val data = core.requireData()
             profileId = data.profile.profileId
             before = data.chat.size
-            chat.ask(data, core.mutableState.value.selectedObservationIds, question) { partial ->
+            val observationIds = observationIdsOverride ?: core.mutableState.value.selectedObservationIds
+            chat.ask(data, observationIds, question, screenContext) { partial ->
                 if (ownsRequest()) core.mutableState.value = core.mutableState.value.copy(streamingAnswer = partial)
             }
             persisted = true

@@ -37,6 +37,7 @@ import app.vezuna.ui.components.HistoryRange
 import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
+import app.vezuna.ui.assistant.ScreenContextResolver
 import app.vezuna.ui.nav.NativeAction
 import app.vezuna.ui.nav.RouteContext
 import app.vezuna.ui.tabular
@@ -46,6 +47,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import vezuna.shared.generated.resources.Res
 import vezuna.shared.generated.resources.ic_heart
 import vezuna.shared.generated.resources.ic_refresh
+import vezuna.shared.generated.resources.ic_sparkles
 import vezuna.shared.generated.resources.ic_steps
 import vezuna.shared.generated.resources.ic_weight
 import vezuna.shared.generated.resources.ill_activity_shoe
@@ -71,6 +73,8 @@ internal fun VitalSeriesKind.copy(): VitalCopy = when (this) {
     VitalSeriesKind.DISTANCE_KM -> VitalCopy(L10nKey.VITAL_DISTANCE, L10nKey.VITAL_UNIT_KM, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
     VitalSeriesKind.HEIGHT_CM -> VitalCopy(L10nKey.VITAL_HEIGHT, L10nKey.VITAL_UNIT_CM, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
     VitalSeriesKind.BODY_FAT_PERCENT -> VitalCopy(L10nKey.VITAL_BODY_FAT, L10nKey.VITAL_UNIT_PERCENT, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.HRV_RMSSD_MS -> VitalCopy(L10nKey.VITAL_HRV, L10nKey.VITAL_UNIT_MS, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.TOTAL_CALORIES -> VitalCopy(L10nKey.VITAL_TOTAL_CALORIES, L10nKey.VITAL_UNIT_KCAL, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
 }
 
 private fun vitalSeries(kind: VitalSeriesKind, data: ProfileData, range: HistoryRange, today: LocalDate): HistorySeries =
@@ -101,7 +105,7 @@ internal fun ColumnScope.DeviceOverview(ctx: RouteContext, data: ProfileData, to
     }
     LastImport(ctx, data)
     var range by remember(data.profile.profileId) { mutableStateOf(HistoryRange.ALL) }
-    val coreKinds = setOf(VitalSeriesKind.STEPS, VitalSeriesKind.HEART_RATE_DAILY_AVERAGE, VitalSeriesKind.WEIGHT)
+    val coreKinds = setOf(VitalSeriesKind.STEPS, VitalSeriesKind.HEART_RATE_DAILY_AVERAGE, VitalSeriesKind.SLEEP_HOURS, VitalSeriesKind.WEIGHT)
     val all = VitalSeriesKind.entries.map { it to vitalSeries(it, data, range, today) }
     val visible = all.filter { (kind, series) -> kind in coreKinds || series.allPoints.isNotEmpty() }
     val available = visible.mapNotNull { it.second.available }.takeIf { it.isNotEmpty() }?.let { w -> DateWindow(w.minOf { it.start }, w.maxOf { it.end }) }
@@ -187,6 +191,12 @@ internal fun VitalDetailBody(ctx: RouteContext, data: ProfileData, kind: VitalSe
         ReadingTable(
             series, vitaText(if (kind == VitalSeriesKind.WEIGHT) L10nKey.TR_READINGS else L10nKey.TR_DAILY_VALUES), unit, selected, { selected = it },
         ) { v, d -> vitalValue(v, d) }
+        SecondaryButton(
+            vitaText(L10nKey.AI_ASK_ABOUT_VITAL),
+            { ctx.openAiChat(ScreenContextResolver.forVital(data, kind)) },
+            Modifier.fillMaxWidth(),
+            icon = Res.drawable.ic_sparkles,
+        )
     }
 }
 

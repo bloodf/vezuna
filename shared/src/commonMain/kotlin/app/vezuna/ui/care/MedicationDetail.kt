@@ -45,6 +45,7 @@ import app.vezuna.ui.components.ListRow
 import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
+import app.vezuna.ui.assistant.ScreenContextResolver
 import app.vezuna.ui.nav.RouteContext
 import app.vezuna.ui.recurrenceLabel
 import app.vezuna.ui.AppScreen
@@ -57,6 +58,7 @@ import vezuna.shared.generated.resources.ic_edit
 import vezuna.shared.generated.resources.ic_history
 import vezuna.shared.generated.resources.ic_pause
 import vezuna.shared.generated.resources.ic_play
+import vezuna.shared.generated.resources.ic_sparkles
 import vezuna.shared.generated.resources.ill_capsule
 
 private const val RECENT_DOSES = 5
@@ -100,6 +102,13 @@ internal fun MedicationDetailBody(ctx: RouteContext, medication: Medication) {
             }
         }
         SupplySection(ctx, medication)
+        SecondaryButton(
+            vitaText(L10nKey.AI_ASK_ABOUT_MEDICATION),
+            { ctx.openAiChat(ScreenContextResolver.forMedication(data, medication.medicationId)) },
+            Modifier.fillMaxWidth(),
+            enabled = !busy,
+            icon = Res.drawable.ic_sparkles,
+        )
         PrimaryButton(vitaText(L10nKey.EDIT_MEDICATION), { ctx.navigate(AppScreen.MedicationForm(medication.medicationId)) }, Modifier.fillMaxWidth(), enabled = !busy, icon = Res.drawable.ic_edit)
         val resume = status != MedicationStatus.ACTIVE
         SecondaryButton(

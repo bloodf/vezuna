@@ -41,6 +41,7 @@ import app.vezuna.ui.export.SaveOutcome
 import app.vezuna.health.HealthConnectPermissionFlow
 import app.vezuna.importer.AndroidSourcePicker
 import app.vezuna.importer.NativeOcrExtractionService
+import app.vezuna.llm.AndroidChatGptOAuthLauncher
 import app.vezuna.llm.PlayAssetPackLoader
 import app.vezuna.security.BackupService
 import app.vezuna.ui.AppController
@@ -210,12 +211,24 @@ class AndroidMainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        AndroidChatGptOAuthLauncher.onAppResumed()
         val wasDenied = reminders.exactAlarmsDenied.value
         val denied = !app.notifications.canScheduleExactAlarms()
         reminders.setExactAlarmsDenied(denied)
         refreshNotificationAccess()
         // Returning from the system screen with the permission now granted: re-arm alarms as exact.
         if (wasDenied && !denied) lifecycleScope.launch { app.notifications.rescheduleAll(app.repository) }
+    }
+
+    override fun onPause() {
+        AndroidChatGptOAuthLauncher.onAppPaused()
+        super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        AndroidChatGptOAuthLauncher.onAppResumed()
     }
 
     /** Allowed, never asked (Android 13+ only), or denied: what Care shows about reminders appearing. */
@@ -281,12 +294,27 @@ class AndroidMainActivity : FragmentActivity() {
                 lifecycleScope.launch {
                     try {
                         val captured = expected ?: app.repository.captureVitalsSync()
-                        if (app.healthConnect.hasPermissions()) {
-                            mutableBusy.value = false
-                            synchronizeHealthConnect(captured)
-                        } else {
-                            pendingHealthRequest.store(captured)
-                            healthPermissions.request()
+                        val requested = app.healthConnect.requestedPermissions()
+                        val missing = app.healthConnect.missingPermissions()
+                        val prefs = getSharedPreferences("vezuna_health_prefs", MODE_PRIVATE)
+                        val permHash = requested.sorted().joinToString("|").hashCode()
+                        val alreadyAskedExpanded = prefs.getInt("hc_asked_perms_hash", 0) == permHash
+                        when {
+                            !app.healthConnect.hasPermissions() -> {
+                                prefs.edit().putInt("hc_asked_perms_hash", permHash).apply()
+                                pendingHealthRequest.store(captured)
+                                healthPermissions.request(requested)
+                            }
+                            missing.isNotEmpty() && !alreadyAskedExpanded -> {
+                                // Prompt once when new smartwatch/clinical permissions were added, without nagging on repeat taps.
+                                prefs.edit().putInt("hc_asked_perms_hash", permHash).apply()
+                                pendingHealthRequest.store(captured)
+                                healthPermissions.request(missing)
+                            }
+                            else -> {
+                                mutableBusy.value = false
+                                synchronizeHealthConnect(captured)
+                            }
                         }
                     } catch (error: Throwable) {
                         pendingHealthRequest.consume(false) {}

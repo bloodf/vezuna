@@ -66,6 +66,7 @@ import vezuna.shared.generated.resources.ic_motion
 import vezuna.shared.generated.resources.ic_share
 import vezuna.shared.generated.resources.ic_storage
 import vezuna.shared.generated.resources.ic_text_size
+import vezuna.shared.generated.resources.ic_trends
 import vezuna.shared.generated.resources.ic_upload
 import vezuna.shared.generated.resources.ic_users
 
@@ -252,7 +253,8 @@ internal fun MoreRows(ctx: RouteContext) {
         PanelRow(vitaText(L10nKey.MORE_CONNECTIONS), vitaText(L10nKey.MORE_CONNECTIONS_SUB), Res.drawable.ic_connect) { nav(AppScreen.Connections) }
     }
     CategoryPanel(Category.TRENDS) {
-        PanelRow(vitaText(L10nKey.MORE_ASSISTANT_MODELS), vitaText(L10nKey.MORE_ASSISTANT_MODELS_SUB), Res.drawable.ic_chat) { nav(AppScreen.AiChat) }
+        PanelRow(vitaText(L10nKey.NAV_TRENDS), vitaText(L10nKey.TR_SUBTITLE), Res.drawable.ic_trends) { nav(AppScreen.Trends) }
+        PanelRow(vitaText(L10nKey.MORE_ASSISTANT_MODELS), vitaText(L10nKey.MORE_ASSISTANT_MODELS_SUB), Res.drawable.ic_chat) { nav(AppScreen.Models) }
     }
     GroupedRows {
         ListRow(vitaText(L10nKey.MORE_APPEARANCE), onClick = { nav(AppScreen.Appearance) }, supporting = vitaText(L10nKey.MORE_APPEARANCE_SUB), leadingIcon = Res.drawable.ic_moon, category = Category.RECORDS)

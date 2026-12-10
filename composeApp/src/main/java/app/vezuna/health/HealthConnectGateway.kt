@@ -4,9 +4,8 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
-import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.changes.DeletionChange
-import androidx.health.connect.client.request.ChangesTokenRequest
+import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BloodGlucoseRecord
@@ -15,15 +14,19 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.BodyTemperatureRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
+import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import app.vezuna.domain.HealthMetricKind
@@ -38,6 +41,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Period
 import java.time.ZoneId
+import kotlin.reflect.KClass
 
 private val ReadHeartRatePermission = HealthPermission.getReadPermission(HeartRateRecord::class)
 private val ReadStepsPermission = HealthPermission.getReadPermission(StepsRecord::class)
@@ -50,9 +54,11 @@ private val ReadBloodGlucosePermission = HealthPermission.getReadPermission(Bloo
 private val ReadBodyTemperaturePermission = HealthPermission.getReadPermission(BodyTemperatureRecord::class)
 private val ReadRespiratoryRatePermission = HealthPermission.getReadPermission(RespiratoryRateRecord::class)
 private val ReadActiveCaloriesPermission = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class)
+private val ReadTotalCaloriesPermission = HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class)
 private val ReadDistancePermission = HealthPermission.getReadPermission(DistanceRecord::class)
 private val ReadHeightPermission = HealthPermission.getReadPermission(HeightRecord::class)
 private val ReadBodyFatPermission = HealthPermission.getReadPermission(BodyFatRecord::class)
+private val ReadHrvPermission = HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class)
 
 val VezunaHealthPermissions: Set<String> = setOf(
     ReadHeartRatePermission,
@@ -66,15 +72,18 @@ val VezunaHealthPermissions: Set<String> = setOf(
     ReadBodyTemperaturePermission,
     ReadRespiratoryRatePermission,
     ReadActiveCaloriesPermission,
+    ReadTotalCaloriesPermission,
     ReadDistancePermission,
     ReadHeightPermission,
     ReadBodyFatPermission,
+    ReadHrvPermission,
 )
 
 /**
- * Reads aggregates for steps/heart rate/calories/distance and sparse clinical records (blood pressure, SpO2,
- * sleep, resting HR, glucose, body temperature, respiratory rate, height, body fat, weight) from Health Connect.
- * Partial permission grants are supported: every metric is read only when its read permission was granted.
+ * Reads aggregates for steps/heart rate/calories/distance and paginated clinical & smartwatch records
+ * (sleep stages, weight, blood pressure, SpO2, resting HR, HRV, glucose, body temperature, respiratory
+ * rate, height, body fat) from Health Connect. Partial permission grants are supported: every metric is
+ * read only when its read permission was granted.
  */
 class AndroidHealthConnectImporter(private val context: Context) : WeightChangesSource {
     // In-memory evidence only. Restored containers and cold starts cannot establish provider-store continuity.
@@ -87,6 +96,16 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
         sdkStatus() == HealthConnectClient.SDK_AVAILABLE &&
             client.permissionController.getGrantedPermissions().any { it in VezunaHealthPermissions }
 
+    suspend fun requestedPermissions(): Set<String> {
+        if (sdkStatus() != HealthConnectClient.SDK_AVAILABLE) return VezunaHealthPermissions
+        val historyAvailable = runCatching {
+            client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+        }.getOrDefault(false)
+        return if (historyAvailable) VezunaHealthPermissions + HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY else VezunaHealthPermissions
+    }
+
+    suspend fun missingPermissions(): Set<String> = requestedPermissions() - grantedPermissions()
+
     private suspend fun grantedPermissions(): Set<String> =
         if (sdkStatus() == HealthConnectClient.SDK_AVAILABLE) client.permissionController.getGrantedPermissions() else emptySet()
 
@@ -97,9 +116,14 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
         val zone = ZoneId.of(request.zone.id)
         val now = request.now?.let { Instant.ofEpochMilli(it.toEpochMilliseconds()) } ?: Instant.now()
         val windowStart = request.replaceFrom.toJava().atStartOfDay(zone).toInstant()
+        // For sparse clinical & smartwatch metrics (sleep, SpO2, BP, HRV, etc.), read back further so
+        // newly granted permissions pick up historical watch data even when lastSync is recent.
+        val hasHistory = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in granted
+        val lookbackDays = if (hasHistory) 365L else 90L
+        val metricsStart = minOf(windowStart, now.minus(Duration.ofDays(lookbackDays)))
         val steps = if (ReadStepsPermission in granted) runCatching { readSteps(request, zone, now) }.getOrElse { Mapped(emptyList(), 0) } else Mapped(emptyList(), 0)
         val heart = if (ReadHeartRatePermission in granted) runCatching { readHeartRate(windowStart, now) }.getOrElse { Mapped(emptyList(), 0) } else Mapped(emptyList(), 0)
-        val extra = readAdditionalMetrics(granted, request, zone, windowStart, now)
+        val extra = readAdditionalMetrics(granted, request, zone, metricsStart, now)
         return VitalsBatch(
             replaceFrom = request.replaceFrom,
             steps = steps.items,
@@ -111,6 +135,32 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
 
     private class Mapped<T>(val items: List<T>, val skipped: Int)
 
+    private suspend fun <T : Record> readAllRecords(
+        recordType: KClass<T>,
+        range: TimeRangeFilter,
+        maxPages: Int = 20,
+    ): List<T> {
+        val out = mutableListOf<T>()
+        var pageToken: String? = null
+        var pages = 0
+        while (pages < maxPages) {
+            val response = client.readRecords(
+                ReadRecordsRequest(
+                    recordType = recordType,
+                    timeRangeFilter = range,
+                    pageToken = pageToken,
+                    pageSize = 500,
+                ),
+            )
+            out += response.records
+            val next = response.pageToken
+            if (next.isNullOrBlank() || next == pageToken) break
+            pageToken = next
+            pages++
+        }
+        return out
+    }
+
     private suspend fun readAdditionalMetrics(
         granted: Set<String>,
         request: VitalsReadRequest,
@@ -121,7 +171,7 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
         val items = mutableListOf<HealthMetricReading>()
         var skipped = 0
         val range = TimeRangeFilter.between(start, end)
-        val localStart = request.replaceFrom.toJava().atStartOfDay()
+        val localStart = LocalDateTime.ofInstant(start, zone).toLocalDate().atStartOfDay()
         val localEnd = LocalDateTime.ofInstant(end, zone)
 
         fun add(recordId: String, kind: HealthMetricKind, at: Instant, value: Double) {
@@ -131,7 +181,7 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
 
         if (ReadBloodPressurePermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(BloodPressureRecord::class, range)).records.forEach { rec ->
+                readAllRecords(BloodPressureRecord::class, range).forEach { rec ->
                     add("${rec.metadata.id}-sys", HealthMetricKind.BLOOD_PRESSURE_SYSTOLIC, rec.time, rec.systolic.inMillimetersOfMercury)
                     add("${rec.metadata.id}-dia", HealthMetricKind.BLOOD_PRESSURE_DIASTOLIC, rec.time, rec.diastolic.inMillimetersOfMercury)
                 }
@@ -139,43 +189,56 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
         }
         if (ReadOxygenSaturationPermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(OxygenSaturationRecord::class, range)).records.forEach { rec ->
+                readAllRecords(OxygenSaturationRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.OXYGEN_SATURATION, rec.time, rec.percentage.value)
                 }
             }
         }
         if (ReadSleepPermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(SleepSessionRecord::class, range)).records.forEach { rec ->
-                    val hours = Duration.between(rec.startTime, rec.endTime).toMinutes() / 60.0
+                readAllRecords(SleepSessionRecord::class, range).forEach { rec ->
+                    val asleepSeconds = if (rec.stages.isNotEmpty()) {
+                        rec.stages
+                            .filter { it.stage != SleepSessionRecord.STAGE_TYPE_AWAKE && it.stage != SleepSessionRecord.STAGE_TYPE_OUT_OF_BED }
+                            .sumOf { Duration.between(it.startTime, it.endTime).seconds.coerceAtLeast(0L) }
+                    } else 0L
+                    val totalSeconds = if (asleepSeconds > 0L) asleepSeconds else Duration.between(rec.startTime, rec.endTime).seconds
+                    val hours = totalSeconds / 3600.0
                     add(rec.metadata.id, HealthMetricKind.SLEEP_HOURS, rec.endTime, hours)
                 }
             }
         }
         if (ReadRestingHeartRatePermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(RestingHeartRateRecord::class, range)).records.forEach { rec ->
+                readAllRecords(RestingHeartRateRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.RESTING_HEART_RATE, rec.time, rec.beatsPerMinute.toDouble())
+                }
+            }
+        }
+        if (ReadHrvPermission in granted) {
+            runCatching {
+                readAllRecords(HeartRateVariabilityRmssdRecord::class, range).forEach { rec ->
+                    add(rec.metadata.id, HealthMetricKind.HRV_RMSSD_MS, rec.time, rec.heartRateVariabilityMillis)
                 }
             }
         }
         if (ReadBloodGlucosePermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(BloodGlucoseRecord::class, range)).records.forEach { rec ->
+                readAllRecords(BloodGlucoseRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.BLOOD_GLUCOSE, rec.time, rec.level.inMilligramsPerDeciliter)
                 }
             }
         }
         if (ReadBodyTemperaturePermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(BodyTemperatureRecord::class, range)).records.forEach { rec ->
+                readAllRecords(BodyTemperatureRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.BODY_TEMPERATURE, rec.time, rec.temperature.inCelsius)
                 }
             }
         }
         if (ReadRespiratoryRatePermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(RespiratoryRateRecord::class, range)).records.forEach { rec ->
+                readAllRecords(RespiratoryRateRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.RESPIRATORY_RATE, rec.time, rec.rate)
                 }
             }
@@ -188,6 +251,17 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
                     val kcal = group.result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories ?: return@forEach
                     val dayInstant = group.startTime.atZone(zone).toInstant()
                     add("kcal-${group.startTime.toLocalDate()}", HealthMetricKind.ACTIVE_CALORIES, dayInstant, kcal)
+                }
+            }
+        }
+        if (ReadTotalCaloriesPermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val kcal = group.result[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("totalkcal-${group.startTime.toLocalDate()}", HealthMetricKind.TOTAL_CALORIES, dayInstant, kcal)
                 }
             }
         }
@@ -204,14 +278,14 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
         }
         if (ReadHeightPermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(HeightRecord::class, range)).records.forEach { rec ->
+                readAllRecords(HeightRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.HEIGHT_CM, rec.time, rec.height.inMeters * 100.0)
                 }
             }
         }
         if (ReadBodyFatPermission in granted) {
             runCatching {
-                client.readRecords(ReadRecordsRequest(BodyFatRecord::class, range)).records.forEach { rec ->
+                readAllRecords(BodyFatRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.BODY_FAT_PERCENT, rec.time, rec.percentage.value)
                 }
             }
@@ -267,9 +341,14 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
 
     override suspend fun weightSnapshot(from: kotlin.time.Instant, until: kotlin.time.Instant, pageToken: String?, pageSize: Int): WeightSnapshotPage {
         if (ReadWeightPermission !in grantedPermissions()) return WeightSnapshotPage(emptyList(), null)
-        val response = client.readRecords(ReadRecordsRequest(WeightRecord::class,
-            TimeRangeFilter.between(Instant.ofEpochMilli(from.toEpochMilliseconds()), Instant.ofEpochMilli(until.toEpochMilliseconds())),
-            pageToken = pageToken, pageSize = pageSize))
+        val response = client.readRecords(
+            ReadRecordsRequest(
+                WeightRecord::class,
+                TimeRangeFilter.between(Instant.ofEpochMilli(from.toEpochMilliseconds()), Instant.ofEpochMilli(until.toEpochMilliseconds())),
+                pageToken = pageToken,
+                pageSize = pageSize,
+            ),
+        )
         return WeightSnapshotPage(response.records.map { WeightMutation.Upsert(WeightReading(it.metadata.id, it.time.toKotlin(), it.weight.inKilograms)) }, response.pageToken)
     }
 
@@ -315,5 +394,5 @@ class HealthConnectPermissionFlow internal constructor(
 
     private val launch = register { granted -> onComplete(granted.any { it in VezunaHealthPermissions }) }
 
-    fun request() = launch(VezunaHealthPermissions)
+    fun request(permissions: Set<String> = VezunaHealthPermissions) = launch(permissions)
 }

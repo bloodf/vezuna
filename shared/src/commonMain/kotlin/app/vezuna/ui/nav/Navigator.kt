@@ -5,12 +5,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The five labeled root destinations, in this order. Import is an action, the assistant lives under More. */
+/** The five labeled root destinations, in this order: AI stands out in the center, Trends lives under More. */
 enum class Destination(val root: AppScreen) {
     TODAY(AppScreen.Dashboard),
     RECORDS(AppScreen.Labs),
+    AI(AppScreen.AiChat),
     CARE(AppScreen.Medications),
-    TRENDS(AppScreen.Trends),
     MORE(AppScreen.More),
     ;
 

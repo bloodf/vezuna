@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class NavigatorTest {
     @Test
     fun rootsAreTheFiveLabeledDestinationsInOrder() {
-        assertEquals(listOf("TODAY", "RECORDS", "CARE", "TRENDS", "MORE"), Destination.entries.map { it.name })
+        assertEquals(listOf("TODAY", "RECORDS", "AI", "CARE", "MORE"), Destination.entries.map { it.name })
         assertEquals(AppScreen.Dashboard, Navigator().current)
     }
 
@@ -71,7 +71,7 @@ class NavigatorTest {
     @Test
     fun backFromAnotherRootReturnsToTodayThenStops() {
         val navigator = Navigator()
-        navigator.selectRoot(Destination.TRENDS)
+        navigator.selectRoot(Destination.AI)
         assertTrue(navigator.state.value.canGoBack)
         assertTrue(navigator.back())
         assertEquals(Destination.TODAY, navigator.state.value.root)

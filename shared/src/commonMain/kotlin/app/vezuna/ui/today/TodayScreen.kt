@@ -56,6 +56,7 @@ import app.vezuna.ui.components.ListRow
 import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.ProgressState
 import app.vezuna.ui.components.TertiaryButton
+import app.vezuna.ui.assistant.ScreenContextResolver
 import app.vezuna.ui.nav.Destination
 import app.vezuna.ui.nav.NativeAction
 import app.vezuna.ui.nav.RouteContext
@@ -137,7 +138,7 @@ private fun addRecord(ctx: RouteContext) {
 private fun DoseSection(ctx: RouteContext, data: ProfileData, snapshot: DashboardSnapshot) {
     val next = snapshot.nextDose
     when {
-        next != null -> NextDosePanel(ctx, next)
+        next != null -> NextDosePanel(ctx, data, next)
         data.medications.isNotEmpty() -> GroupedRows {
             ListRow(
                 vitaText(L10nKey.TODAY_NO_UPCOMING_DOSE),
@@ -167,7 +168,7 @@ private fun DoseSection(ctx: RouteContext, data: ProfileData, snapshot: Dashboar
 }
 
 @Composable
-private fun NextDosePanel(ctx: RouteContext, dose: DashboardDose) {
+private fun NextDosePanel(ctx: RouteContext, data: ProfileData, dose: DashboardDose) {
     val ink = Category.CARE.onFill
     // Announce only after the event is stored; a failure shows in the feedback host instead.
     fun record(action: suspend () -> Unit, notice: L10nKey) {
@@ -197,6 +198,7 @@ private fun NextDosePanel(ctx: RouteContext, dose: DashboardDose) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             TertiaryButton(vitaText(L10nKey.SKIP), { record({ ctx.controller.skipDose(dose) }, L10nKey.TODAY_DOSE_SKIPPED) }, enabled = !ctx.state.loading, color = ink)
             TertiaryButton(vitaText(L10nKey.MINUTES_SNOOZE), { record({ ctx.controller.snoozeDose(dose) }, L10nKey.TODAY_DOSE_SNOOZED) }, enabled = !ctx.state.loading, color = ink)
+            TertiaryButton(vitaText(L10nKey.AI_ASK_SHORT), { ctx.openAiChat(ScreenContextResolver.forMedication(data, dose.medicationId)) }, enabled = !ctx.state.loading, color = ink)
         }
     }
 }

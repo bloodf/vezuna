@@ -5,6 +5,7 @@ import app.vezuna.domain.DashboardDose
 import app.vezuna.domain.ProfileData
 import app.vezuna.export.ExportOptions
 import app.vezuna.export.NativePdfExporter
+import app.vezuna.llm.AiScreenContext
 import app.vezuna.llm.CloudAiConfigStore
 import app.vezuna.llm.InstalledModelManager
 import app.vezuna.llm.LocalHealthChat
@@ -204,6 +205,7 @@ class AppController(
     /** Returns a rejected candidate to review. Only a rejected candidate can be restored; a confirmed one never. */
     suspend fun restoreCandidate(candidateId: String) = records.restoreCandidate(candidateId)
     fun toggleObservation(observationId: String) = records.toggleObservation(observationId)
+    fun setSelectedObservations(observationIds: Set<String>) = records.setSelectedObservations(observationIds)
 
     /** Decrypts every stored page of the document's original file. Never throws; a failure is a [SourceFileRead]. */
     suspend fun readSourceFile(documentId: String): SourceFileRead = records.readSourceFile(documentId)
@@ -242,7 +244,11 @@ class AppController(
 
     // assistant
     /** Returns true when the answer was stored; on failure (or cancellation of the calling job) the caller keeps the user's question. */
-    suspend fun ask(question: String): Boolean = assistant.ask(question)
+    suspend fun ask(
+        question: String,
+        screenContext: AiScreenContext? = null,
+        observationIdsOverride: Set<String>? = null,
+    ): Boolean = assistant.ask(question, screenContext, observationIdsOverride)
 
     /** Permanently deletes every chat message of the current profile through the repository. Records are untouched. */
     suspend fun clearChatHistory() = assistant.clearChatHistory()

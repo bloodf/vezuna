@@ -243,6 +243,19 @@ internal class RecordsController(private val core: ControllerCore, private val n
         )
     }
 
+    /** Sets the selected confirmed lab observations for the active profile, ignoring unconfirmed or foreign IDs. */
+    fun setSelectedObservations(observationIds: Set<String>) {
+        val data = core.mutableState.value.data ?: return
+        val allowed = data.observations
+            .asSequence()
+            .filter { it.profileId == data.profile.profileId && it.confirmation == ConfirmationStatus.CONFIRMED }
+            .map { it.observationId }
+            .toSet()
+        core.mutableState.value = core.mutableState.value.copy(
+            selectedObservationIds = observationIds.intersect(allowed),
+        )
+    }
+
     /** Decrypts every stored page of the document's original file. Never throws; a failure is a [SourceFileRead]. */
     suspend fun readSourceFile(documentId: String): SourceFileRead {
         val document = core.mutableState.value.data?.allDocuments()?.firstOrNull { it.documentId == documentId } ?: return SourceFileRead.Missing

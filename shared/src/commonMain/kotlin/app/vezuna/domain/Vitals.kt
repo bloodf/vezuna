@@ -28,6 +28,8 @@ enum class HealthMetricKind {
     DISTANCE_KM,
     HEIGHT_CM,
     BODY_FAT_PERCENT,
+    HRV_RMSSD_MS,
+    TOTAL_CALORIES,
 }
 
 @Serializable
@@ -53,6 +55,8 @@ data class HealthMetricReading(
                 HealthMetricKind.DISTANCE_KM -> value in 0.0..500.0
                 HealthMetricKind.HEIGHT_CM -> value in 30.0..275.0
                 HealthMetricKind.BODY_FAT_PERCENT -> value in 1.0..75.0
+                HealthMetricKind.HRV_RMSSD_MS -> value in 1.0..500.0
+                HealthMetricKind.TOTAL_CALORIES -> value in 0.0..25_000.0
             }
             return if (valid) HealthMetricReading(recordId, kind, time, value) else null
         }

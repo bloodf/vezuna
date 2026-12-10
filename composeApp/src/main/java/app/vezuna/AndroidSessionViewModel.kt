@@ -30,7 +30,11 @@ class AndroidSessionViewModel(
 ) : ViewModel() {
     private val llm = llamatikLocalLlm()
     private val cloudAiStore = CloudAiConfigStore(app.vault)
-    private val cloudLlm = CloudHealthLlm({ cloudAiStore.state.value })
+    private val cloudLlm = CloudHealthLlm(
+        configProvider = { cloudAiStore.state.value },
+        configStore = cloudAiStore,
+        onDiagnostic = { msg -> Log.w("VezunaCloudAi", msg) },
+    )
     private val licenseGate = FreeAccessLicenseGate
     private val modelManager = InstalledModelManager(ModelCatalog.unconfigured(), app.modelFiles, llm, AndroidDeviceCapacity(app), AndroidModelLoadAdmission(app))
 

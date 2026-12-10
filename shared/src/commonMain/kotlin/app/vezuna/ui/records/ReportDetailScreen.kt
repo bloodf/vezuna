@@ -38,8 +38,10 @@ import app.vezuna.ui.components.FocusedTaskScaffold
 import app.vezuna.ui.components.GroupedRows
 import app.vezuna.ui.components.ListRow
 import app.vezuna.ui.components.PrimaryButton
+import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.StatusKind
 import app.vezuna.ui.components.StatusTag
+import app.vezuna.ui.assistant.ScreenContextResolver
 import app.vezuna.ui.nav.RouteContext
 import app.vezuna.ui.reportDisplayName
 import kotlinx.coroutines.launch
@@ -47,6 +49,7 @@ import vezuna.shared.generated.resources.Res
 import vezuna.shared.generated.resources.ic_download
 import vezuna.shared.generated.resources.ic_edit
 import vezuna.shared.generated.resources.ic_file_pdf
+import vezuna.shared.generated.resources.ic_sparkles
 import vezuna.shared.generated.resources.ic_trash
 import vezuna.shared.generated.resources.ill_file_error
 import vezuna.shared.generated.resources.ill_lab_tube
@@ -85,6 +88,12 @@ internal fun ReportDetailContent(ctx: RouteContext, reportId: String, onDeleted:
                 ?: vitaText(L10nKey.REPORT_MANUAL_SUMMARY, formatUiDate(entry.report.importedAt))
             Text(origin, style = MaterialTheme.typography.bodyMedium)
         }
+        SecondaryButton(
+            vitaText(L10nKey.AI_ASK_ABOUT_REPORT),
+            { ctx.openAiChat(ScreenContextResolver.forReport(data, reportId)) },
+            Modifier.fillMaxWidth(),
+            icon = Res.drawable.ic_sparkles,
+        )
 
         GroupedRows(title = vitaPlural(L10nKey.REPORT_DETAIL_CONFIRMED, entry.confirmed.size)) {
             if (entry.confirmed.isEmpty()) ListRow(vitaText(L10nKey.RECORDS_NO_CONFIRMED_YET))

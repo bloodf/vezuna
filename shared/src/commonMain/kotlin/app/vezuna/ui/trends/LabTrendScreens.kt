@@ -39,6 +39,7 @@ import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
 import app.vezuna.ui.components.SegmentedControl
+import app.vezuna.ui.assistant.ScreenContextResolver
 import app.vezuna.ui.nav.RouteContext
 import app.vezuna.ui.tabular
 import app.vezuna.platform.currentInstant
@@ -46,6 +47,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import vezuna.shared.generated.resources.Res
+import vezuna.shared.generated.resources.ic_sparkles
 import vezuna.shared.generated.resources.ill_trend_empty
 
 internal fun localToday(): LocalDate = currentInstant().toLocalDateTime(TimeZone.currentSystemDefault()).date
@@ -153,5 +155,11 @@ internal fun TrendDetailBody(ctx: RouteContext, data: ProfileData, testCode: Str
         if (trend.textEventsAll.isNotEmpty() && trend.textEvents.isEmpty() && series != null) {
             MutedText(vitaPlural(L10nKey.TR_TEXT_OUTSIDE_PERIOD, trend.textEventsAll.size))
         }
+        SecondaryButton(
+            vitaText(L10nKey.AI_ASK_ABOUT_TREND),
+            { ctx.openAiChat(ScreenContextResolver.forTrend(data, testCode)) },
+            Modifier.fillMaxWidth(),
+            icon = Res.drawable.ic_sparkles,
+        )
     }
 }

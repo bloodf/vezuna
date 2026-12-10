@@ -1,6 +1,7 @@
 package app.vezuna.ui.assistant
 
 import app.vezuna.ui.components.clearOfNavigationBar
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -31,16 +33,19 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.unit.dp
 import app.vezuna.llm.AiBackendMode
 import app.vezuna.llm.AiTaskType
+import app.vezuna.llm.ChatGptOAuth
 import app.vezuna.llm.CloudAiConfig
 import app.vezuna.llm.CloudAiConfigStore
 import app.vezuna.llm.CloudModelCatalogFetcher
 import app.vezuna.llm.CloudModelInfo
 import app.vezuna.llm.CloudModelTier
 import app.vezuna.llm.CloudProvider
+import app.vezuna.llm.OpenAiAuthMethod
 import app.vezuna.localization.VitaMessageException
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import vezuna.shared.generated.resources.ic_check
+import vezuna.shared.generated.resources.ic_chevron_down
 import vezuna.shared.generated.resources.ic_chevron_right
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,7 +85,9 @@ import kotlinx.coroutines.launch
 import vezuna.shared.generated.resources.Res
 import vezuna.shared.generated.resources.ic_close
 import vezuna.shared.generated.resources.ic_download
+import vezuna.shared.generated.resources.ic_external_link
 import vezuna.shared.generated.resources.ic_info
+import vezuna.shared.generated.resources.ic_logout
 import vezuna.shared.generated.resources.ic_trash
 import vezuna.shared.generated.resources.ill_model_download
 
@@ -231,7 +238,11 @@ internal fun AssistantModels(ctx: RouteContext) {
                 }
             }
             ctx.controller.cloudAi?.let { store ->
-                CloudAiSection(store = store, onSaved = { })
+                CloudAiSection(
+                    store = store,
+                    onChatGptSignIn = ctx.onChatGptSignIn,
+                    onSaved = { },
+                )
             }
         }
         deleting?.let { pack ->
@@ -254,82 +265,67 @@ private suspend fun consumeModelFailure(action: suspend () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun CloudAiSection(store: CloudAiConfigStore, onSaved: () -> Unit) {
+private fun CloudAiSection(
+    store: CloudAiConfigStore,
+    onChatGptSignIn: (suspend () -> CloudAiConfig)?,
+    onSaved: () -> Unit,
+) {
     val saved by store.state.collectAsState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var mode by remember { mutableStateOf(saved.mode) }
-    var provider by remember { mutableStateOf(saved.provider) }
+    var selectedApiProvider by remember { mutableStateOf(if (saved.isUsingChatGptOAuth) CloudProvider.GEMINI else saved.provider) }
     var anthropicKey by remember { mutableStateOf(saved.anthropicApiKey) }
-    var anthropicModel by remember { mutableStateOf(saved.anthropicModel) }
     var openaiKey by remember { mutableStateOf(saved.openaiApiKey) }
-    var openaiModel by remember { mutableStateOf(saved.openaiModel) }
+    var geminiKey by remember { mutableStateOf(saved.geminiApiKey) }
     var customUrl by remember { mutableStateOf(saved.customEndpointUrl) }
     var customKey by remember { mutableStateOf(saved.customApiKey) }
     var customModel by remember { mutableStateOf(saved.customModel) }
-    var activeTask by remember { mutableStateOf(saved.activeTask) }
-    var taskModels by remember { mutableStateOf(saved.taskModels) }
-    var consent by remember { mutableStateOf(saved.consentAccepted) }
     var showKey by remember { mutableStateOf(false) }
     var statusNotice by remember { mutableStateOf<String?>(null) }
+    var tasksExpanded by remember { mutableStateOf(false) }
 
     var fetchedByProvider by remember { mutableStateOf<Map<CloudProvider, List<CloudModelInfo>>>(emptyMap()) }
-    var fetchingModels by remember { mutableStateOf(false) }
+    var connecting by remember { mutableStateOf(false) }
     var fetchErrorKey by remember { mutableStateOf<L10nKey?>(null) }
     var pickerTask by remember { mutableStateOf<AiTaskType?>(null) }
+    var signingInChatGpt by remember { mutableStateOf(false) }
+    var signInJob by remember { mutableStateOf<Job?>(null) }
+    var oauthErrorKey by remember { mutableStateOf<L10nKey?>(null) }
 
     LaunchedEffect(saved) {
-        mode = saved.mode
-        provider = saved.provider
         anthropicKey = saved.anthropicApiKey
-        anthropicModel = saved.anthropicModel
         openaiKey = saved.openaiApiKey
-        openaiModel = saved.openaiModel
+        geminiKey = saved.geminiApiKey
         customUrl = saved.customEndpointUrl
         customKey = saved.customApiKey
         customModel = saved.customModel
-        activeTask = saved.activeTask
-        taskModels = saved.taskModels
-        consent = saved.consentAccepted
     }
 
-    val currentKey = when (provider) {
+    val currentApiKey = when (selectedApiProvider) {
         CloudProvider.ANTHROPIC -> anthropicKey
         CloudProvider.OPENAI -> openaiKey
+        CloudProvider.GEMINI -> geminiKey
         CloudProvider.CUSTOM -> customKey
     }
-    val draftConfig = CloudAiConfig(
-        mode = mode,
-        provider = provider,
-        anthropicApiKey = anthropicKey.trim(),
-        anthropicModel = anthropicModel.trim().ifEmpty { CloudProvider.ANTHROPIC.defaultModel },
-        openaiApiKey = openaiKey.trim(),
-        openaiModel = openaiModel.trim().ifEmpty { CloudProvider.OPENAI.defaultModel },
-        customEndpointUrl = customUrl.trim(),
-        customApiKey = customKey.trim(),
-        customModel = customModel.trim(),
-        consentAccepted = consent,
-        activeTask = activeTask,
-        taskModels = taskModels,
-    )
 
-    suspend fun runModelFetch(autoAssignIfEmpty: Boolean) {
-        fetchingModels = true
+    suspend fun connectAndFetch(baseConfig: CloudAiConfig, noticeText: String) {
+        connecting = true
         fetchErrorKey = null
         try {
-            val models = CloudModelCatalogFetcher.fetchModels(
-                provider = provider,
-                apiKey = currentKey,
-                customEndpointUrl = customUrl,
-            )
-            fetchedByProvider = fetchedByProvider + (provider to models)
-            if (autoAssignIfEmpty && models.isNotEmpty()) {
-                val hasProviderTask = AiTaskType.entries.any { taskModels.containsKey(draftConfig.taskKey(it)) }
-                if (!hasProviderTask) {
-                    val assigned = draftConfig.withAutoAssignedTasks(models)
-                    taskModels = assigned.taskModels
-                    if (provider == CloudProvider.CUSTOM && customModel.isBlank()) customModel = assigned.customModel
+            var toSave = baseConfig
+            runCatching {
+                val models = CloudModelCatalogFetcher.fetchModels(
+                    provider = baseConfig.provider,
+                    apiKey = baseConfig.activeApiKey,
+                    customEndpointUrl = baseConfig.customEndpointUrl,
+                )
+                if (models.isNotEmpty()) {
+                    fetchedByProvider = fetchedByProvider + (baseConfig.provider to models)
+                    toSave = baseConfig.withAutoAssignedTasks(models)
                 }
             }
+            store.save(toSave)
+            statusNotice = noticeText
+            onSaved()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (err: VitaMessageException) {
@@ -337,164 +333,270 @@ private fun CloudAiSection(store: CloudAiConfigStore, onSaved: () -> Unit) {
         } catch (_: Throwable) {
             fetchErrorKey = L10nKey.CLOUD_AI_FETCH_MODELS_FAILED
         } finally {
-            fetchingModels = false
+            connecting = false
         }
     }
 
-    // Automatically fetch live models shortly after the user enters a key (or valid custom URL).
-    LaunchedEffect(mode, provider, currentKey, customUrl) {
-        if (mode != AiBackendMode.CLOUD) return@LaunchedEffect
-        val readyToAutoFetch = when (provider) {
-            CloudProvider.ANTHROPIC, CloudProvider.OPENAI -> currentKey.trim().length >= 16
-            CloudProvider.CUSTOM -> customUrl.trim().isNotEmpty() && app.vezuna.llm.isAllowedCloudEndpoint(customUrl)
-        }
-        if (!readyToAutoFetch) return@LaunchedEffect
-        delay(800)
-        runModelFetch(autoAssignIfEmpty = true)
-    }
-
-    val liveModels = fetchedByProvider[provider].orEmpty()
-    val pickerModels = if (liveModels.isNotEmpty()) liveModels else CloudModelCatalogFetcher.presetModelsFor(provider)
+    val liveModels = fetchedByProvider[saved.provider].orEmpty()
+    val pickerModels = if (liveModels.isNotEmpty()) liveModels else CloudModelCatalogFetcher.presetModelsFor(saved.provider)
+    val signedInMsg = vitaText(L10nKey.CLOUD_AI_CHATGPT_SIGNED_IN_NOTICE)
+    val signedOutMsg = vitaText(L10nKey.CLOUD_AI_CHATGPT_SIGNED_OUT_NOTICE)
+    val savedMsg = vitaText(L10nKey.CLOUD_AI_SAVED)
 
     SectionHeading(vitaText(L10nKey.CLOUD_AI_SECTION_TITLE))
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd)) {
             Text(vitaText(L10nKey.CLOUD_AI_SECTION_SUBTITLE), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
-                FilterChip(selected = mode == AiBackendMode.LOCAL, onClick = { mode = AiBackendMode.LOCAL }, label = { Text(vitaText(L10nKey.CLOUD_AI_MODE_LOCAL)) })
-                FilterChip(selected = mode == AiBackendMode.CLOUD, onClick = { mode = AiBackendMode.CLOUD }, label = { Text(vitaText(L10nKey.CLOUD_AI_MODE_CLOUD)) })
-            }
-            if (mode == AiBackendMode.CLOUD) {
-                Text(vitaText(L10nKey.CLOUD_AI_PROVIDER_LABEL), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
-                    CloudProvider.entries.forEach { candidate ->
-                        FilterChip(
-                            selected = provider == candidate,
-                            onClick = {
-                                provider = candidate
-                                fetchErrorKey = null
-                            },
-                            label = { Text(candidate.displayName) },
-                        )
-                    }
-                }
-                if (provider == CloudProvider.CUSTOM) {
-                    OutlinedTextField(
-                        value = customUrl,
-                        onValueChange = { customUrl = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(vitaText(L10nKey.CLOUD_AI_ENDPOINT_LABEL)) },
-                        placeholder = { Text(vitaText(L10nKey.CLOUD_AI_ENDPOINT_HINT)) },
-                        singleLine = true,
-                    )
-                }
-                OutlinedTextField(
-                    value = currentKey,
-                    onValueChange = { value ->
-                        when (provider) {
-                            CloudProvider.ANTHROPIC -> anthropicKey = value
-                            CloudProvider.OPENAI -> openaiKey = value
-                            CloudProvider.CUSTOM -> customKey = value
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(vitaText(L10nKey.CLOUD_AI_API_KEY_LABEL)) },
-                    placeholder = { Text(vitaText(L10nKey.CLOUD_AI_API_KEY_HINT)) },
-                    visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        TertiaryButton(vitaText(if (showKey) L10nKey.ACTION_HIDE else L10nKey.ACTION_SHOW), { showKey = !showKey })
-                    },
-                    singleLine = true,
-                )
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
-                    verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+            // Active Cloud AI status card (when connected via ChatGPT or API key)
+            if (saved.isReadyForCloud) {
+                Surface(
+                    Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                 ) {
-                    SecondaryButton(
-                        text = vitaText(if (fetchingModels) L10nKey.CLOUD_AI_FETCHING_MODELS else L10nKey.CLOUD_AI_FETCH_MODELS),
-                        onClick = { scope.launch { runModelFetch(autoAssignIfEmpty = true) } },
-                        enabled = !fetchingModels,
-                    )
-                    if (liveModels.isNotEmpty()) {
-                        SecondaryButton(
-                            text = vitaText(L10nKey.CLOUD_AI_AUTO_ASSIGN),
-                            onClick = {
-                                val assigned = draftConfig.withAutoAssignedTasks(liveModels)
-                                taskModels = assigned.taskModels
-                                if (provider == CloudProvider.CUSTOM && customModel.isBlank()) customModel = assigned.customModel
-                            },
-                        )
-                    }
-                }
-
-                if (liveModels.isNotEmpty()) {
-                    StatusTag(vitaText(L10nKey.CLOUD_AI_MODELS_LOADED, liveModels.size), StatusKind.CONFIRMED)
-                }
-                fetchErrorKey?.let { errKey ->
-                    Text(vitaText(errKey), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-
-                HorizontalDivider()
-                Text(vitaText(L10nKey.CLOUD_AI_TASK_MODELS_TITLE), style = MaterialTheme.typography.titleSmall)
-                Column(verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
-                    AiTaskType.entries.forEach { task ->
-                        val assignedModel = draftConfig.modelForTask(task).ifBlank { vitaText(L10nKey.CLOUD_AI_PICKER_TITLE) }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { pickerTask = task },
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = VezunaTokens.RowHeight).padding(horizontal = VezunaTokens.SpaceMd, vertical = VezunaTokens.SpaceSm),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
-                            ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(vitaText(taskTitleKey(task)), style = MaterialTheme.typography.titleSmall)
-                                    Text(vitaText(taskSubtitleKey(task)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(assignedModel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
+                            Icon(
+                                painterResource(providerBrandIcon(saved.provider)),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                val brandTitle = if (saved.isUsingChatGptOAuth) "ChatGPT" else saved.provider.displayName
+                                Text("$brandTitle · ${saved.modelForTask(saved.activeTask)}", style = MaterialTheme.typography.titleSmall)
+                                if (saved.isUsingChatGptOAuth) {
+                                    val account = saved.chatGptAccountEmail.ifBlank { saved.chatGptAccountName }
+                                    Text(
+                                        if (account.isNotBlank()) vitaText(L10nKey.CLOUD_AI_CHATGPT_CONNECTED_AS, account) else vitaText(L10nKey.CLOUD_AI_CHATGPT_CONNECTED),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
-                                Icon(painterResource(Res.drawable.ic_chevron_right), contentDescription = null)
+                            }
+                            StatusTag(vitaText(L10nKey.LOADED), StatusKind.CONFIRMED)
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
+                            SecondaryButton(
+                                text = vitaText(L10nKey.CLOUD_AI_USE_OFFLINE),
+                                onClick = {
+                                    scope.launch {
+                                        store.save(saved.copy(mode = AiBackendMode.LOCAL))
+                                        statusNotice = savedMsg
+                                    }
+                                },
+                            )
+                            if (saved.isChatGptSignedIn) {
+                                SecondaryButton(
+                                    text = vitaText(L10nKey.CLOUD_AI_CHATGPT_SIGN_OUT),
+                                    onClick = {
+                                        scope.launch {
+                                            ChatGptOAuth.revokeToken(saved)
+                                            store.save(saved.signedOutChatGpt())
+                                            fetchedByProvider = fetchedByProvider - CloudProvider.OPENAI
+                                            statusNotice = signedOutMsg
+                                        }
+                                    },
+                                    icon = Res.drawable.ic_logout,
+                                )
                             }
                         }
                     }
                 }
-
-                Row(
-                    Modifier.fillMaxWidth().toggleable(consent, role = Role.Checkbox, onValueChange = { consent = it }).heightIn(min = VezunaTokens.TouchTarget),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
-                ) {
-                    Checkbox(consent, onCheckedChange = null)
-                    Text(vitaText(L10nKey.CLOUD_AI_CONSENT_LABEL), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                }
             }
-            val savedMsg = vitaText(L10nKey.CLOUD_AI_SAVED)
-            Row(horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
-                PrimaryButton(
-                    vitaText(L10nKey.CLOUD_AI_SAVE),
-                    {
-                        scope.launch {
-                            store.save(draftConfig)
-                            statusNotice = savedMsg
-                            onSaved()
-                        }
-                    },
-                    Modifier.weight(1f),
-                )
-                if (saved.anthropicApiKey.isNotBlank() || saved.openaiApiKey.isNotBlank() || saved.customApiKey.isNotBlank()) {
-                    SecondaryButton(
-                        vitaText(L10nKey.CLOUD_AI_CLEAR_KEYS),
-                        {
-                            scope.launch {
-                                store.clearKeys()
-                                fetchedByProvider = emptyMap()
-                                statusNotice = savedMsg
+
+            // Option 1: Instant 1-tap Continue with ChatGPT (official monochrome brand button)
+            if (!saved.isChatGptSignedIn || !saved.isUsingChatGptOAuth) {
+                if (onChatGptSignIn != null) {
+                    ChatGptSignInButton(
+                        onClick = {
+                            if (saved.isChatGptSignedIn) {
+                                scope.launch {
+                                    connectAndFetch(
+                                        saved.copy(mode = AiBackendMode.CLOUD, provider = CloudProvider.OPENAI, openAiAuthMethod = OpenAiAuthMethod.CHATGPT_OAUTH, consentAccepted = true),
+                                        signedInMsg,
+                                    )
+                                }
+                            } else {
+                                oauthErrorKey = null
+                                signingInChatGpt = true
+                                signInJob = scope.launch {
+                                    try {
+                                        val updated = onChatGptSignIn()
+                                        connectAndFetch(updated, signedInMsg)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (err: VitaMessageException) {
+                                        oauthErrorKey = err.userText.key
+                                    } catch (_: Throwable) {
+                                        oauthErrorKey = L10nKey.CLOUD_AI_CHATGPT_SIGN_IN_FAILED
+                                    } finally {
+                                        signingInChatGpt = false
+                                    }
+                                }
                             }
                         },
+                        loading = signingInChatGpt,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (signingInChatGpt) {
+                        SecondaryButton(
+                            text = vitaText(L10nKey.CANCEL),
+                            onClick = {
+                                signInJob?.cancel()
+                                signingInChatGpt = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = Res.drawable.ic_close,
+                        )
+                    }
+                    Text(vitaText(L10nKey.CLOUD_AI_CHATGPT_DESCRIPTION), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                oauthErrorKey?.let { errKey ->
+                    Text(vitaText(errKey), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+
+            // Option 2: Branded API Key quick-connect (Google Gemini, Anthropic Claude, OpenAI API, Custom)
+            HorizontalDivider()
+            Text(vitaText(L10nKey.CLOUD_AI_OR_API_KEY), style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+                verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+            ) {
+                CloudProvider.entries.forEach { candidate ->
+                    FilterChip(
+                        selected = selectedApiProvider == candidate,
+                        onClick = {
+                            selectedApiProvider = candidate
+                            fetchErrorKey = null
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(providerBrandIcon(candidate)),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        label = { Text(candidate.displayName) },
                     )
                 }
+            }
+            if (selectedApiProvider == CloudProvider.CUSTOM) {
+                OutlinedTextField(
+                    value = customUrl,
+                    onValueChange = { customUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(vitaText(L10nKey.CLOUD_AI_ENDPOINT_LABEL)) },
+                    placeholder = { Text(vitaText(L10nKey.CLOUD_AI_ENDPOINT_HINT)) },
+                    singleLine = true,
+                )
+            }
+            OutlinedTextField(
+                value = currentApiKey,
+                onValueChange = { value ->
+                    when (selectedApiProvider) {
+                        CloudProvider.ANTHROPIC -> anthropicKey = value
+                        CloudProvider.OPENAI -> openaiKey = value
+                        CloudProvider.GEMINI -> geminiKey = value
+                        CloudProvider.CUSTOM -> customKey = value
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(vitaText(L10nKey.CLOUD_AI_API_KEY_LABEL)) },
+                placeholder = { Text(vitaText(L10nKey.CLOUD_AI_API_KEY_HINT)) },
+                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    TertiaryButton(vitaText(if (showKey) L10nKey.ACTION_HIDE else L10nKey.ACTION_SHOW), { showKey = !showKey })
+                },
+                singleLine = true,
+            )
+            Text(
+                vitaText(L10nKey.CLOUD_AI_CONSENT_INLINE, selectedApiProvider.displayName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val canConnectApi = when (selectedApiProvider) {
+                CloudProvider.CUSTOM -> customUrl.trim().isNotEmpty()
+                else -> currentApiKey.trim().isNotEmpty()
+            }
+            BrandedProviderButton(
+                provider = selectedApiProvider,
+                label = vitaText(L10nKey.CLOUD_AI_CONNECT_PROVIDER, selectedApiProvider.displayName),
+                onClick = {
+                    val base = when (selectedApiProvider) {
+                        CloudProvider.ANTHROPIC -> saved.copy(mode = AiBackendMode.CLOUD, provider = CloudProvider.ANTHROPIC, anthropicApiKey = anthropicKey.trim(), consentAccepted = true)
+                        CloudProvider.OPENAI -> saved.copy(mode = AiBackendMode.CLOUD, provider = CloudProvider.OPENAI, openAiAuthMethod = OpenAiAuthMethod.API_KEY, openaiApiKey = openaiKey.trim(), consentAccepted = true)
+                        CloudProvider.GEMINI -> saved.copy(mode = AiBackendMode.CLOUD, provider = CloudProvider.GEMINI, geminiApiKey = geminiKey.trim(), consentAccepted = true)
+                        CloudProvider.CUSTOM -> saved.copy(mode = AiBackendMode.CLOUD, provider = CloudProvider.CUSTOM, customEndpointUrl = customUrl.trim(), customApiKey = customKey.trim(), customModel = customModel.trim(), consentAccepted = true)
+                    }
+                    scope.launch { connectAndFetch(base, savedMsg) }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = canConnectApi && !connecting,
+                loading = connecting,
+            )
+            fetchErrorKey?.let { errKey ->
+                Text(vitaText(errKey), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+
+            // Collapsible Models-per-task picker when Cloud AI is active
+            if (saved.isReadyForCloud) {
+                HorizontalDivider()
+                Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) { tasksExpanded = !tasksExpanded }.heightIn(min = VezunaTokens.TouchTarget),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(vitaText(L10nKey.CLOUD_AI_ADVANCED_TASKS), style = MaterialTheme.typography.titleSmall)
+                    Icon(
+                        painterResource(if (tasksExpanded) Res.drawable.ic_chevron_down else Res.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                AnimatedVisibility(visible = tasksExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
+                        AiTaskType.entries.forEach { task ->
+                            val assignedModel = saved.modelForTask(task).ifBlank { vitaText(L10nKey.CLOUD_AI_PICKER_TITLE) }
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { pickerTask = task },
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = VezunaTokens.RowHeight).padding(horizontal = VezunaTokens.SpaceMd, vertical = VezunaTokens.SpaceSm),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
+                                ) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(vitaText(taskTitleKey(task)), style = MaterialTheme.typography.titleSmall)
+                                        Text(vitaText(taskSubtitleKey(task)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(assignedModel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    Icon(painterResource(Res.drawable.ic_chevron_right), contentDescription = null)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (saved.anthropicApiKey.isNotBlank() || saved.openaiApiKey.isNotBlank() || saved.geminiApiKey.isNotBlank() || saved.customApiKey.isNotBlank() || saved.isChatGptSignedIn) {
+                SecondaryButton(
+                    vitaText(L10nKey.CLOUD_AI_CLEAR_KEYS),
+                    {
+                        scope.launch {
+                            if (saved.isChatGptSignedIn) ChatGptOAuth.revokeToken(saved)
+                            store.clearKeys()
+                            fetchedByProvider = emptyMap()
+                            statusNotice = savedMsg
+                        }
+                    },
+                    Modifier.fillMaxWidth(),
+                )
             }
             statusNotice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
         }
@@ -504,11 +606,12 @@ private fun CloudAiSection(store: CloudAiConfigStore, onSaved: () -> Unit) {
         CloudModelPickerSheet(
             task = task,
             models = pickerModels,
-            currentModelId = draftConfig.modelForTask(task),
+            currentModelId = saved.modelForTask(task),
             onSelect = { chosen ->
-                val updated = draftConfig.withTaskModel(task, chosen)
-                taskModels = updated.taskModels
-                if (provider == CloudProvider.CUSTOM && customModel.isBlank()) customModel = chosen
+                val updated = saved.withTaskModel(task, chosen).let { cfg ->
+                    if (saved.provider == CloudProvider.CUSTOM && cfg.customModel.isBlank()) cfg.copy(customModel = chosen) else cfg
+                }
+                scope.launch { store.save(updated) }
                 pickerTask = null
             },
             onDismiss = { pickerTask = null },

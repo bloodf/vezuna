@@ -51,6 +51,7 @@ import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
 import app.vezuna.ui.components.StatusTag
 import app.vezuna.ui.components.TertiaryButton
+import app.vezuna.ui.assistant.ScreenContextResolver
 import app.vezuna.ui.nav.RouteContext
 import app.vezuna.ui.observationValueText
 import app.vezuna.ui.reportDisplayName
@@ -65,6 +66,7 @@ import vezuna.shared.generated.resources.ic_file_text
 import vezuna.shared.generated.resources.ic_history
 import vezuna.shared.generated.resources.ic_info
 import vezuna.shared.generated.resources.ic_records
+import vezuna.shared.generated.resources.ic_sparkles
 import vezuna.shared.generated.resources.ill_file_error
 import kotlin.math.abs
 
@@ -90,6 +92,12 @@ internal fun ResultDetailPage(ctx: RouteContext, observationId: String) = Focuse
         ValueCard(observation)
         if (!observation.isQualitative) History(ctx, data, observation)
         Details(ctx, data, observation)
+        SecondaryButton(
+            vitaText(L10nKey.AI_ASK_ABOUT_RESULT),
+            { ctx.openAiChat(ScreenContextResolver.forObservation(data, observationId)) },
+            Modifier.fillMaxWidth(),
+            icon = Res.drawable.ic_sparkles,
+        )
         PrimaryButton(vitaText(L10nKey.EDIT_RESULT), { ctx.navigate(AppScreen.ResultEdit(observationId)) }, Modifier.fillMaxWidth(), icon = Res.drawable.ic_edit)
         SecondaryButton(vitaText(L10nKey.REPORT_DETAIL_CREATE_EXPORT), { ctx.navigate(AppScreen.ExportHub) }, Modifier.fillMaxWidth(), icon = Res.drawable.ic_download)
     }

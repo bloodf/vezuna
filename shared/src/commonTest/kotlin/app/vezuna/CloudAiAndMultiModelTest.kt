@@ -451,4 +451,32 @@ class CloudAiAndMultiModelTest {
         assertEquals("Deep lab review.", llm.generateStream(samplePrompt).toList().joinToString(""))
         assertEquals("claude-opus-4-6", sentModel)
     }
+
+    @Test
+    fun geminiByokProviderSupportsOpenAiCompatibleChatAndModelFetch() = runTest {
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta/openai/models",
+            CloudModelCatalogFetcher.modelsEndpointFor(CloudProvider.GEMINI),
+        )
+        val cfg = CloudAiConfig(
+            mode = AiBackendMode.CLOUD,
+            provider = CloudProvider.GEMINI,
+            geminiApiKey = "AIzaSyTestKey1234567890",
+            consentAccepted = true,
+        )
+        assertTrue(cfg.isReadyForCloud)
+        assertEquals("gemini-2.5-flash", cfg.activeModel)
+        var capturedAuth = ""
+        val llm = CloudHealthLlm(
+            configProvider = { cfg },
+            http = { url, headers, _ ->
+                assertEquals(CloudProvider.GEMINI.defaultEndpointUrl, url)
+                capturedAuth = headers["Authorization"].orEmpty()
+                CloudHttpResponse(200, """{"choices":[{"message":{"content":"FACTS: Gemini ok."}}]}""")
+            },
+        )
+        assertEquals("FACTS: Gemini ok.", llm.generateStream(samplePrompt).toList().joinToString(""))
+        assertEquals("Bearer AIzaSyTestKey1234567890", capturedAuth)
+        assertEquals("", cfg.clearedKeys().geminiApiKey)
+    }
 }
