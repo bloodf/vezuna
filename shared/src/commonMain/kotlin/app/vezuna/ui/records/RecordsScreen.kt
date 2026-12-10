@@ -180,7 +180,7 @@ private fun RecordsList(
                     if (filter.isActive) {
                         if (showResults) vitaPlural(L10nKey.LABS_RESULT_COUNT, results.size) else vitaPlural(L10nKey.RECORDS_REPORTS_FOUND, reports.size)
                     } else vitaPlural(L10nKey.RECORDS_REPORTS_COUNT, confirmedReports),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.clearOfArt().semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 Text(vitaText(L10nKey.RECORDS_SAVED_ON_DEVICE), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clearOfArt())

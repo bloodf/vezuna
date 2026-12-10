@@ -153,19 +153,47 @@ fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 @Composable
 private fun vezunaTypography(): Typography {
-    val family = FontFamily(
+    val displayFamily = FontFamily(
+        Font(Res.font.PlusJakartaSans_SemiBold, FontWeight.SemiBold),
+        Font(Res.font.PlusJakartaSans_Bold, FontWeight.Bold),
+    )
+    val uiFamily = FontFamily(
         Font(Res.font.NotoSans_Regular, FontWeight.Normal),
+        Font(Res.font.NotoSans_Medium, FontWeight.Medium),
+        Font(Res.font.NotoSans_SemiBold, FontWeight.SemiBold),
         Font(Res.font.NotoSans_Bold, FontWeight.Bold),
     )
     val base = Typography()
-    fun regular(size: Int, lineHeight: Int) = TextStyle(fontFamily = family, fontWeight = FontWeight.Normal, fontSize = size.sp, lineHeight = lineHeight.sp)
-    fun bold(size: Int, lineHeight: Int) = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = lineHeight.sp)
+    fun display(weight: FontWeight, size: Float, lineHeight: Float, tracking: Float) = TextStyle(
+        fontFamily = displayFamily,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = lineHeight.sp,
+        letterSpacing = tracking.sp,
+    )
+    fun ui(weight: FontWeight, size: Float, lineHeight: Float, tracking: Float = 0f) = TextStyle(
+        fontFamily = uiFamily,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = lineHeight.sp,
+        letterSpacing = tracking.sp,
+    )
     return base.copy(
-        displayLarge = bold(40, 48), displayMedium = bold(36, 44), displaySmall = bold(32, 40),
-        headlineLarge = bold(32, 40), headlineMedium = bold(28, 36), headlineSmall = bold(24, 32),
-        titleLarge = bold(22, 28), titleMedium = bold(17, 26), titleSmall = bold(16, 24),
-        bodyLarge = regular(17, 26), bodyMedium = regular(16, 24), bodySmall = regular(14, 21),
-        labelLarge = bold(16, 24), labelMedium = bold(14, 21), labelSmall = regular(12, 18),
+        displayLarge = display(FontWeight.Bold, 38f, 44f, -0.75f),
+        displayMedium = display(FontWeight.Bold, 34f, 40f, -0.6f),
+        displaySmall = display(FontWeight.Bold, 30f, 36f, -0.5f),
+        headlineLarge = display(FontWeight.Bold, 28f, 34f, -0.45f),
+        headlineMedium = display(FontWeight.Bold, 24f, 30f, -0.35f),
+        headlineSmall = display(FontWeight.SemiBold, 21f, 27f, -0.25f),
+        titleLarge = display(FontWeight.SemiBold, 19f, 25f, -0.2f),
+        titleMedium = ui(FontWeight.SemiBold, 16f, 22f, -0.1f),
+        titleSmall = ui(FontWeight.SemiBold, 14f, 20f, 0f),
+        bodyLarge = ui(FontWeight.Normal, 15.5f, 23f, 0f),
+        bodyMedium = ui(FontWeight.Normal, 14.5f, 21f, 0.05f),
+        bodySmall = ui(FontWeight.Normal, 13f, 19f, 0.1f),
+        labelLarge = ui(FontWeight.SemiBold, 15f, 20f, 0.1f),
+        labelMedium = ui(FontWeight.Medium, 13f, 18f, 0.15f),
+        labelSmall = ui(FontWeight.Medium, 11.5f, 16f, 0.2f),
     )
 }
 

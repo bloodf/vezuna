@@ -190,9 +190,9 @@ internal fun DocumentDetailScreen(ctx: RouteContext, documentId: String) = Focus
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
     ) {
         CategoryPanel(Category.RECORDS, illustration = Res.drawable.ill_records) {
-            Text(document.source.displayName, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.clearOfArt().semantics { heading() })
-            Text(vitaText(L10nKey.DOCUMENTS_ADDED_ON, formatUiDate(document.source.importedAt)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearOfArt())
-            Text(ctx.state.data?.profile?.displayName.orEmpty(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clearOfArt())
+            Text(document.source.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clearOfArt().semantics { heading() })
+            Text(vitaText(L10nKey.DOCUMENTS_ADDED_ON, formatUiDate(document.source.importedAt)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.clearOfArt())
+            Text(ctx.state.data?.profile?.displayName.orEmpty(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clearOfArt())
             Text(
                 if (document.tags.isEmpty()) vitaText(L10nKey.DOCUMENTS_NO_TAGS) else vitaText(L10nKey.DOCUMENTS_TAGS_LIST, document.tags.joinToString(", ")),
                 style = MaterialTheme.typography.bodyMedium,

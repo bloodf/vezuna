@@ -135,7 +135,7 @@ private fun VitalCard(kind: VitalSeriesKind, series: HistorySeries, onOpen: () -
             if (latest == null) {
                 Text(vitaText(L10nKey.TR_STATUS_NO_READING), style = MaterialTheme.typography.titleMedium)
             } else {
-                Text("${vitalValue(latest.value, latest.valueDecimals)} $unit", style = MaterialTheme.typography.headlineMedium.tabular())
+                Text("${vitalValue(latest.value, latest.valueDecimals)} $unit", style = MaterialTheme.typography.headlineSmall.tabular())
                 Text(dateText(latest.date), style = MaterialTheme.typography.bodyMedium)
                 Text(vitaPlural(L10nKey.TR_RECORDED_COUNT, series.points.size), style = MaterialTheme.typography.bodyMedium)
             }

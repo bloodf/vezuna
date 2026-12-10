@@ -125,14 +125,14 @@ fun StatusTag(text: String, kind: StatusKind, modifier: Modifier = Modifier) {
             // Opaque surface under the tint: status text stays readable on category fills (light-on-lavender in dark).
             .background(MaterialTheme.colorScheme.surface)
             .background(color.copy(alpha = 0.12f))
-            .heightIn(min = 36.dp)
-            .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
+            .heightIn(min = 30.dp)
+            .padding(start = 10.dp, end = 12.dp, top = 5.dp, bottom = 5.dp)
             .clearAndSetSemantics { contentDescription = text },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
+        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 

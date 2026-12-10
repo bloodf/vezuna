@@ -228,7 +228,7 @@ private fun PanelRow(title: String, supporting: String, icon: DrawableResource, 
         if (decorativeArtShown()) Box(Modifier.size(40.dp).background(Color.White.copy(alpha = 0.45f), RoundedCornerShape(VezunaTokens.ControlRadius)), contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp))
         }
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(supporting, style = MaterialTheme.typography.bodySmall)
         }

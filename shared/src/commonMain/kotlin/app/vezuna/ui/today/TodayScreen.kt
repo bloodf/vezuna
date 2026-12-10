@@ -177,11 +177,11 @@ private fun NextDosePanel(ctx: RouteContext, dose: DashboardDose) {
     CategoryPanel(Category.CARE, illustration = Res.drawable.ill_capsule) {
         // The end padding keeps the text clear of the illustration; at large sizes the text wraps instead.
         val clearOfArt = Modifier.clearOfArt()
-        Text(vitaText(L10nKey.NEXT_DOSE), style = MaterialTheme.typography.titleMedium, modifier = clearOfArt.semantics { heading() })
-        Text(vitaText(L10nKey.TODAY_SCHEDULED_FOR, formatUiDateTime(dose.scheduledFor)), style = MaterialTheme.typography.bodyLarge, modifier = clearOfArt)
-        Text(dose.medicationName, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = clearOfArt)
+        Text(vitaText(L10nKey.NEXT_DOSE), style = MaterialTheme.typography.labelMedium, modifier = clearOfArt.semantics { heading() })
+        Text(vitaText(L10nKey.TODAY_SCHEDULED_FOR, formatUiDateTime(dose.scheduledFor)), style = MaterialTheme.typography.bodySmall, modifier = clearOfArt)
+        Text(dose.medicationName, style = MaterialTheme.typography.titleLarge, modifier = clearOfArt)
         listOfNotNull(dose.instructions, dose.strength).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyLarge)
+            Text(it, style = MaterialTheme.typography.bodyMedium)
         }
         PrimaryButton(
             vitaText(L10nKey.TODAY_MARK_TAKEN),
@@ -207,7 +207,7 @@ private fun ReviewPanel(count: Int, sourceName: String?, onOpen: () -> Unit) {
                 Icon(painterResource(Res.drawable.ic_file_text), contentDescription = null, modifier = Modifier.size(28.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(vitaPlural(L10nKey.TODAY_VALUES_TO_REVIEW, count), style = MaterialTheme.typography.titleLarge)
+                Text(vitaPlural(L10nKey.TODAY_VALUES_TO_REVIEW, count), style = MaterialTheme.typography.titleMedium)
                 sourceName?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             }
             Icon(painterResource(Res.drawable.ic_chevron_right), contentDescription = null, modifier = Modifier.size(24.dp))
@@ -238,8 +238,8 @@ private fun TodayEmpty(ctx: RouteContext) {
     CategoryPanel(Category.RECORDS) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd)) {
             Image(painterResource(Res.drawable.ill_record_empty), contentDescription = null, modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth().heightIn(max = 165.dp))
-            Text(vitaText(L10nKey.TODAY_EMPTY_TITLE), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-            Text(vitaText(L10nKey.TODAY_EMPTY_BODY), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text(vitaText(L10nKey.TODAY_EMPTY_TITLE), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            Text(vitaText(L10nKey.TODAY_EMPTY_BODY), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             PrimaryButton(
                 vitaText(L10nKey.TODAY_IMPORT_REPORT), { addRecord(ctx) }, Modifier.fillMaxWidth(),
                 icon = Res.drawable.ic_upload, container = VezunaTokens.Pine, content = Color.White,

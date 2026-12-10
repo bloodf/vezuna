@@ -78,7 +78,7 @@ internal fun ReportDetailContent(ctx: RouteContext, reportId: String, onDeleted:
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
     ) {
         CategoryPanel(Category.RECORDS, illustration = Res.drawable.ill_lab_tube) {
-            Text(name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.clearOfArt().semantics { heading() })
+            Text(name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clearOfArt().semantics { heading() })
             Text(formatUiDate(entry.date), style = MaterialTheme.typography.titleMedium)
             Text(data.profile.displayName, style = MaterialTheme.typography.bodyLarge)
             val origin = entry.document?.let { vitaText(L10nKey.SOURCE_DOCUMENT_NAME, it.displayName) }

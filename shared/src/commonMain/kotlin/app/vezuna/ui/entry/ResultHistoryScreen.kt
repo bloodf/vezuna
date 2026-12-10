@@ -72,11 +72,11 @@ internal fun ResultHistoryScreen(ctx: RouteContext, observationId: String) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfNavigationBar().padding(horizontal = VezunaTokens.Gutter, vertical = VezunaTokens.SpaceMd),
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
         ) {
-            Text(observation.displayName, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+            Text(observation.displayName, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Surface(shape = RoundedCornerShape(VezunaTokens.CardRadius), color = Category.RECORDS.fill, contentColor = Category.RECORDS.onFill) {
                 Column(Modifier.fillMaxWidth().padding(VezunaTokens.SpaceMd).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
                     Text(vitaText(L10nKey.ENTRY_HISTORY_CURRENT), style = MaterialTheme.typography.labelLarge)
-                    Text(stateValue(observation.qualitativeValue, observation.originalValue, observation.valueDecimals, observation.originalUnit), style = MaterialTheme.typography.headlineMedium.tabular())
+                    Text(stateValue(observation.qualitativeValue, observation.originalValue, observation.valueDecimals, observation.originalUnit), style = MaterialTheme.typography.headlineSmall.tabular())
                     Text(vitaText(L10nKey.REFERENCE, uiRangeText(observation.referenceRange)), style = MaterialTheme.typography.bodyMedium)
                     Text(vitaText(L10nKey.ENTRY_COLLECTION_DATE_VALUE, formatUiDate(observation.collectedAt)), style = MaterialTheme.typography.bodyMedium)
                     corrections.firstOrNull()?.let { Text(vitaText(L10nKey.ENTRY_HISTORY_CORRECTED, formatUiDateTime(it.revisedAt)), style = MaterialTheme.typography.bodyMedium) }

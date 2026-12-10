@@ -50,7 +50,14 @@ def check(app):
         "BAAppGroupID": "group.app.vezuna",
         "BAHasManagedAssetPacks": True,
         "BAUsesAppleHosting": True,
-        "UIAppFonts": ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"],
+        "UIAppFonts": [
+            "NotoSans-Regular.ttf",
+            "NotoSans-Medium.ttf",
+            "NotoSans-SemiBold.ttf",
+            "NotoSans-Bold.ttf",
+            "PlusJakartaSans-SemiBold.ttf",
+            "PlusJakartaSans-Bold.ttf",
+        ],
     }
     for key, value in expected.items():
         if type(info.get(key)) is not type(value) or info.get(key) != value:
@@ -65,9 +72,10 @@ def check(app):
         if not (app / font).is_file():
             raise ValueError(f"font declared but absent from bundle: {font}")
     resources = app / "compose-resources/composeResources/vezuna.shared.generated.resources"
-    for relative in ["font/NotoSans-Regular.ttf", "font/NotoSans-Bold.ttf",
+    for relative in ["font/NotoSans-Regular.ttf", "font/NotoSans-Medium.ttf", "font/NotoSans-SemiBold.ttf", "font/NotoSans-Bold.ttf",
+                     "font/PlusJakartaSans-SemiBold.ttf", "font/PlusJakartaSans-Bold.ttf",
                      "values/strings.commonMain.cvr", "values-pt/strings.commonMain.cvr",
-                     "values-es/strings.commonMain.cvr", "files/NOTO-LICENSE.txt"]:
+                     "values-es/strings.commonMain.cvr", "files/NOTO-LICENSE.txt", "files/PLUS-JAKARTA-SANS-LICENSE.txt"]:
         if not (resources / relative).is_file():
             raise ValueError(f"Compose resource absent from runtime lookup path: {relative}")
     for key in ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSHealthShareUsageDescription"]:

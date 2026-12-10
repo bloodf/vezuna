@@ -122,7 +122,7 @@ internal fun SeriesSummary(series: HistorySeries, unit: String, formatValue: @Co
         }
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(latestLabel, style = MaterialTheme.typography.labelLarge)
-            Text("${formatValue(latest.value, latest.plottedDecimals(series.unit))} $unit".trim(), style = MaterialTheme.typography.displaySmall.tabular(), fontWeight = FontWeight.Bold)
+            Text("${formatValue(latest.value, latest.plottedDecimals(series.unit))} $unit".trim(), style = MaterialTheme.typography.headlineMedium.tabular())
             Text(dateText(latest.date), style = MaterialTheme.typography.bodyLarge)
         }
         when (comparison.status) {
@@ -274,7 +274,7 @@ internal fun TextTimeline(events: List<TextEvent>) {
         events.reversed().forEach { event ->
             Column(Modifier.fillMaxWidth().padding(vertical = VezunaTokens.SpaceSm).semantics(mergeDescendants = true) {}) {
                 Text(dateText(event.date), style = MaterialTheme.typography.bodyLarge)
-                Text(event.text, style = MaterialTheme.typography.headlineSmall)
+                Text(event.text, style = MaterialTheme.typography.titleMedium)
                 MutedText(vitaText(L10nKey.TR_SOURCE, sourceText(event.source)))
             }
         }

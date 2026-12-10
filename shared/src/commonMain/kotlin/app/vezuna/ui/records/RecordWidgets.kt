@@ -93,7 +93,7 @@ internal fun ResultListRow(observation: LabObservation, data: ProfileData, onCli
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(observation.displayName, style = MaterialTheme.typography.titleMedium)
-            Text(observationValueText(observation), style = MaterialTheme.typography.headlineSmall.tabular())
+            Text(observationValueText(observation), style = MaterialTheme.typography.titleLarge.tabular())
             Text(
                 listOfNotNull(formatUiDate(observation.collectedAt), source).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,

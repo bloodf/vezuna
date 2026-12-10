@@ -99,13 +99,13 @@ internal fun ResultDetailPage(ctx: RouteContext, observationId: String) = Focuse
 @Composable
 private fun ValueCard(observation: LabObservation) {
     CategoryPanel(Category.RECORDS) {
-        Text(observation.displayName, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        Text(formatUiDate(observation.collectedAt), style = MaterialTheme.typography.titleMedium)
+        Text(observation.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Text(formatUiDate(observation.collectedAt), style = MaterialTheme.typography.bodySmall)
     }
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(VezunaTokens.CardRadius), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
-            Text(vitaText(L10nKey.ORIGINAL_RESULT), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(observationValueText(observation), style = MaterialTheme.typography.displaySmall.tabular())
+            Text(vitaText(L10nKey.ORIGINAL_RESULT), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(observationValueText(observation), style = MaterialTheme.typography.headlineMedium.tabular())
             if (observation.isQualitative) {
                 Text(vitaText(L10nKey.RESULT_DETAIL_RECORDED_AS_TEXT), style = MaterialTheme.typography.bodyLarge)
                 return@Column

@@ -1323,6 +1323,8 @@ private val stringResources = mapOf<L10nKey, StringResource>(
     L10nKey.CLOUD_AI_TIER_BALANCED to Res.string.cloud_ai_tier_balanced,
     L10nKey.CLOUD_AI_TIER_REASONING to Res.string.cloud_ai_tier_reasoning,
     L10nKey.CLOUD_AI_AUTO_ASSIGN to Res.string.cloud_ai_auto_assign,
+    L10nKey.ACTION_SHOW to Res.string.action_show,
+    L10nKey.ACTION_HIDE to Res.string.action_hide,
 )
 
 private val pluralResources = mapOf<L10nKey, PluralStringResource>(

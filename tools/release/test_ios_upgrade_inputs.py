@@ -34,7 +34,7 @@ class UpgradeInputsTest(unittest.TestCase):
         if current:
             info.update({'MinimumOSVersion': '18.5', 'CADisableMinimumFrameDurationOnPhone': True,
                          'BAAppGroupID': 'group.app.vezuna', 'BAHasManagedAssetPacks': True,
-                         'BAUsesAppleHosting': True, 'UIAppFonts': ['NotoSans-Regular.ttf', 'NotoSans-Bold.ttf'],
+                         'BAUsesAppleHosting': True, 'UIAppFonts': ['NotoSans-Regular.ttf', 'NotoSans-Medium.ttf', 'NotoSans-SemiBold.ttf', 'NotoSans-Bold.ttf', 'PlusJakartaSans-SemiBold.ttf', 'PlusJakartaSans-Bold.ttf'],
                          'UIApplicationSceneManifest': {'UISceneConfigurations': {'UIWindowSceneSessionRoleApplication': [
                              {'UISceneConfigurationName': 'Default', 'UISceneDelegateClassName': 'Vezuna.SceneDelegate'}]}},
                          'NSCameraUsageDescription': 'camera', 'NSPhotoLibraryUsageDescription': 'photos',
@@ -43,7 +43,7 @@ class UpgradeInputsTest(unittest.TestCase):
                 target = app / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(preflight.check_ios_metadata.ROOT / 'iosApp/Vezuna' / rel, target)
-            for rel in ['NotoSans-Regular.ttf', 'NotoSans-Bold.ttf', *[f'compose-resources/composeResources/vezuna.shared.generated.resources/{p}' for p in ['font/NotoSans-Regular.ttf', 'font/NotoSans-Bold.ttf', 'values/strings.commonMain.cvr', 'values-pt/strings.commonMain.cvr', 'values-es/strings.commonMain.cvr', 'files/NOTO-LICENSE.txt']]]:
+            for rel in ['NotoSans-Regular.ttf', 'NotoSans-Medium.ttf', 'NotoSans-SemiBold.ttf', 'NotoSans-Bold.ttf', 'PlusJakartaSans-SemiBold.ttf', 'PlusJakartaSans-Bold.ttf', *[f'compose-resources/composeResources/vezuna.shared.generated.resources/{p}' for p in ['font/NotoSans-Regular.ttf', 'font/NotoSans-Medium.ttf', 'font/NotoSans-SemiBold.ttf', 'font/NotoSans-Bold.ttf', 'font/PlusJakartaSans-SemiBold.ttf', 'font/PlusJakartaSans-Bold.ttf', 'values/strings.commonMain.cvr', 'values-pt/strings.commonMain.cvr', 'values-es/strings.commonMain.cvr', 'files/NOTO-LICENSE.txt', 'files/PLUS-JAKARTA-SANS-LICENSE.txt']]]:
                 target = app / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(b'fixture')

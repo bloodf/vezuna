@@ -352,7 +352,7 @@ private fun CloudAiSection(store: CloudAiConfigStore, onSaved: () -> Unit) {
                     placeholder = { Text(vitaText(L10nKey.CLOUD_AI_API_KEY_HINT)) },
                     visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
-                        TertiaryButton(vitaText(if (showKey) L10nKey.PASSPHRASE_HIDE else L10nKey.PASSPHRASE_SHOW), { showKey = !showKey })
+                        TertiaryButton(vitaText(if (showKey) L10nKey.ACTION_HIDE else L10nKey.ACTION_SHOW), { showKey = !showKey })
                     },
                     singleLine = true,
                 )

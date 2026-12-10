@@ -43,15 +43,15 @@ internal fun DoseActionSheet(ctx: RouteContext, dose: CareDose, onDismiss: () ->
     }
     VezunaSheet(title = name, onDismiss = onDismiss) {
         listOfNotNull(d.instructions, d.strength).takeIf { it.isNotEmpty() }?.let {
-            Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
             Icon(painterResource(Res.drawable.ic_clock), contentDescription = null, modifier = Modifier.size(22.dp))
-            Text(vitaText(L10nKey.CARE_SCHEDULED_FOR, timeOrDateTime(d.scheduledFor, currentInstant())), style = MaterialTheme.typography.bodyLarge)
+            Text(vitaText(L10nKey.CARE_SCHEDULED_FOR, timeOrDateTime(d.scheduledFor, currentInstant())), style = MaterialTheme.typography.bodyMedium)
         }
         if (dose.recorded) {
             DoseStateLabel(dose, color = MaterialTheme.colorScheme.onSurface)
-            Text(vitaText(L10nKey.CARE_RECORD_CHANGE_NOTE), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(vitaText(L10nKey.CARE_RECORD_CHANGE_NOTE), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd)) {
             if (dose.state != DoseState.TAKEN) {
@@ -78,7 +78,7 @@ internal fun DoseActionSheet(ctx: RouteContext, dose: CareDose, onDismiss: () ->
                     Modifier.fillMaxWidth(),
                     icon = Res.drawable.ic_clock,
                 )
-                Text(vitaText(L10nKey.CARE_SNOOZE_NOTE), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(vitaText(L10nKey.CARE_SNOOZE_NOTE), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TertiaryButton(vitaText(L10nKey.CANCEL), onDismiss, Modifier.fillMaxWidth())
         }

@@ -30,6 +30,15 @@
       "sha256": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125"
     },
     {
+      "path": "shared/src/commonMain/composeResources/files/PLUS-JAKARTA-SANS-LICENSE.txt",
+      "component": "Plus Jakarta Sans fonts",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "sha256": "995c7199cab65954f545996326755daee7b63cc6b42b06c13da1f9502ab08a99"
+    },
+    {
       "path": "composeApp/third_party/play-licensing-LICENSE.txt",
       "component": "Apache License 2.0, including Play Licensing and dependencies declaring Apache-2.0",
       "platforms": [

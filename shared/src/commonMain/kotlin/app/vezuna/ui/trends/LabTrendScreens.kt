@@ -94,7 +94,7 @@ private fun TestCard(trend: TestTrend, onOpen: () -> Unit) {
             MutedText(vitaPlural(L10nKey.TR_RESULT_COUNT, count))
             if (series != null) {
                 val latest = series.comparison.latest!!
-                Text("${labValue(latest.value, latest.plottedDecimals(series.unit))} ${series.unit}".trim(), style = MaterialTheme.typography.headlineMedium.tabular())
+                Text("${labValue(latest.value, latest.plottedDecimals(series.unit))} ${series.unit}".trim(), style = MaterialTheme.typography.headlineSmall.tabular())
                 Text(dateText(latest.date), style = MaterialTheme.typography.bodyMedium)
                 val previous = series.comparison.sincePrevious
                 if (series.comparison.status == ComparisonStatus.COMPARABLE && previous != null) {
@@ -105,7 +105,7 @@ private fun TestCard(trend: TestTrend, onOpen: () -> Unit) {
                 if (trend.series.size > 1) MutedText(vitaText(L10nKey.TR_UNITS_SEPARATE, trend.series.size))
             } else {
                 trend.textEvents.lastOrNull()?.let { event ->
-                    Text(event.text, style = MaterialTheme.typography.headlineSmall)
+                    Text(event.text, style = MaterialTheme.typography.titleMedium)
                     Text(dateText(event.date), style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -125,7 +125,7 @@ internal fun TrendDetailBody(ctx: RouteContext, data: ProfileData, testCode: Str
             EmptyState(Res.drawable.ill_trend_empty, vitaText(L10nKey.NO_CONFIRMED_RESULTS_YET), vitaText(L10nKey.TR_EMPTY_BODY))
             return@TrendColumn
         }
-        Text(trend.displayName, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(trend.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         if (trend.series.size > 1) {
             CategoryPanel(Category.TRENDS) {
                 CardHeading(vitaText(L10nKey.TR_UNITS_TITLE))

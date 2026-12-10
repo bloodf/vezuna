@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -182,7 +183,7 @@ fun VezunaSheet(title: String, onDismiss: () -> Unit, content: @Composable Colum
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = VezunaTokens.Gutter).padding(bottom = VezunaTokens.SpaceLg).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
         ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             content()
         }
     }
@@ -214,7 +215,13 @@ fun FocusedTaskScaffold(
                     Icon(painterResource(Res.drawable.ic_back), contentDescription = vitaText(L10nKey.NAVIGATE_BACK))
                 }
                 title?.let {
-                    Text(it, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).routeFocus().semantics { heading() })
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).routeFocus().semantics { heading() },
+                    )
                 }
             }
         }

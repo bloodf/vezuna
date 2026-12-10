@@ -241,13 +241,21 @@ def copy(source, target):
 
 
 def main():
-    for name in ("NotoSans-Regular.ttf", "NotoSans-Bold.ttf"):
+    for name in (
+        "NotoSans-Regular.ttf",
+        "NotoSans-Medium.ttf",
+        "NotoSans-SemiBold.ttf",
+        "NotoSans-Bold.ttf",
+        "PlusJakartaSans-SemiBold.ttf",
+        "PlusJakartaSans-Bold.ttf",
+    ):
         copy(BRAND / f"fonts/{name}", SHARED / f"font/{name}")
         copy(BRAND / f"fonts/{name}", ANDROID / "res/font" / name.lower().replace("-", "_"))
         copy(BRAND / f"fonts/{name}", IOS / f"Fonts/{name}")
-    copy(BRAND / "fonts/NOTO-LICENSE.txt", SHARED / "files/NOTO-LICENSE.txt")
-    copy(BRAND / "fonts/NOTO-LICENSE.txt", ANDROID / "assets/NOTO-LICENSE.txt")
-    copy(BRAND / "fonts/NOTO-LICENSE.txt", IOS / "Fonts/NOTO-LICENSE.txt")
+    for license_name in ("NOTO-LICENSE.txt", "PLUS-JAKARTA-SANS-LICENSE.txt"):
+        copy(BRAND / f"fonts/{license_name}", SHARED / f"files/{license_name}")
+        copy(BRAND / f"fonts/{license_name}", ANDROID / f"assets/{license_name}")
+        copy(BRAND / f"fonts/{license_name}", IOS / f"Fonts/{license_name}")
 
     for source in (BRAND / "icons/android/res").rglob("*"):
         if source.is_file():

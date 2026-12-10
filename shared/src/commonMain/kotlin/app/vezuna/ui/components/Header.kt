@@ -139,7 +139,12 @@ fun RootHeader(
                     modifier = Modifier.padding(top = VezunaTokens.SpaceSm).clearOfArt(120.dp).routeFocus().semantics { heading() },
                 )
                 subtitle?.let {
-                    Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clearOfArt(120.dp))
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = roles.onHeaderMuted,
+                        modifier = Modifier.padding(top = 2.dp).clearOfArt(120.dp),
+                    )
                 }
             }
         }
@@ -172,7 +177,7 @@ fun ProfileSwitcher(
         horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSmd),
     ) {
         ProfileAvatar(current.displayName)
-        Text(current.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(current.displayName, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Icon(painterResource(Res.drawable.ic_chevron_down), contentDescription = null, modifier = Modifier.size(20.dp))
     }
     if (open) {

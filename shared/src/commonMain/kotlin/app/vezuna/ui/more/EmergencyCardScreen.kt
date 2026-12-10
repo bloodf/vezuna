@@ -93,7 +93,7 @@ fun EmergencyCardScreen(ctx: RouteContext) {
 @Composable
 private fun Identity(summary: EmergencySummary) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
-        Text(summary.profileName, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(summary.profileName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         summary.birthDate?.let {
             val born = formatUiDate(it.atNoonUtc())
             val age = when {
@@ -130,7 +130,7 @@ private fun AllergyCard(record: AllergyRecord) {
         border = BorderStroke(if (severe) 4.dp else 2.dp, if (severe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
-            Text(record.substance, style = MaterialTheme.typography.headlineSmall)
+            Text(record.substance, style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
                 if (severe) Icon(painterResource(Res.drawable.ic_error), contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Text(severity, style = MaterialTheme.typography.titleMedium)

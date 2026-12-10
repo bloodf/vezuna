@@ -48,7 +48,7 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) {
         text,
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.padding(top = VezunaTokens.SpaceSm).semantics { heading() },
+        modifier = modifier.padding(top = VezunaTokens.SpaceMd, bottom = 2.dp).semantics { heading() },
     )
 }
 
@@ -116,7 +116,7 @@ fun ListRow(
             ) { Icon(painterResource(leadingIcon), contentDescription = null, tint = category.onFill, modifier = Modifier.size(22.dp)) }
             leadingIcon != null -> Icon(painterResource(leadingIcon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
         }
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             supporting?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (stacked) Box(Modifier.padding(top = VezunaTokens.SpaceXs)) { trailing?.invoke() }

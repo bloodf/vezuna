@@ -145,7 +145,7 @@ private fun ScreenColumn(content: @Composable () -> Unit) {
 
 @Composable
 private fun Title(text: String) =
-    Text(text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
 
 /** Image 119: local work, no fake percentage; announced politely. */
 @Composable
@@ -386,7 +386,7 @@ private fun CsvReady(ctx: RouteContext, data: ProfileData, options: ExportOption
 @Composable
 private fun CountBlock(count: Int, label: String, modifier: Modifier = Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}) {
-        Text(count.toString(), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+        Text(count.toString(), style = MaterialTheme.typography.headlineMedium)
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

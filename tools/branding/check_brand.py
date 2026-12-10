@@ -163,10 +163,20 @@ def check_living_color(living, token_text):
 
 def main():
     check_vectors()
-    for name in ("NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NOTO-LICENSE.txt"):
+    for name in (
+        "NotoSans-Regular.ttf",
+        "NotoSans-Medium.ttf",
+        "NotoSans-SemiBold.ttf",
+        "NotoSans-Bold.ttf",
+        "PlusJakartaSans-SemiBold.ttf",
+        "PlusJakartaSans-Bold.ttf",
+        "NOTO-LICENSE.txt",
+        "PLUS-JAKARTA-SANS-LICENSE.txt",
+    ):
         assert_same(BRAND / f"fonts/{name}", ROOT / f"iosApp/Vezuna/Fonts/{name}")
-    assert_same(BRAND / "fonts/NOTO-LICENSE.txt", ROOT / "shared/src/commonMain/composeResources/files/NOTO-LICENSE.txt")
-    assert_same(BRAND / "fonts/NOTO-LICENSE.txt", ROOT / "composeApp/src/main/assets/NOTO-LICENSE.txt")
+    for license_name in ("NOTO-LICENSE.txt", "PLUS-JAKARTA-SANS-LICENSE.txt"):
+        assert_same(BRAND / f"fonts/{license_name}", ROOT / f"shared/src/commonMain/composeResources/files/{license_name}")
+        assert_same(BRAND / f"fonts/{license_name}", ROOT / f"composeApp/src/main/assets/{license_name}")
     for source in (BRAND / "icons/android/res").rglob("*"):
         if source.is_file():
             assert_same(source, ROOT / "composeApp/src/main/res" / source.relative_to(BRAND / "icons/android/res"))
@@ -190,7 +200,14 @@ def main():
     assert 'INFOPLIST_FILE = "Vezuna-Info.plist";' in pbx
     with (ROOT / "iosApp/Vezuna-Info.plist").open("rb") as source:
         ios_info = plistlib.load(source)
-    assert ios_info.get("UIAppFonts") == ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"], "Missing iOS font registration array"
+    assert ios_info.get("UIAppFonts") == [
+        "NotoSans-Regular.ttf",
+        "NotoSans-Medium.ttf",
+        "NotoSans-SemiBold.ttf",
+        "NotoSans-Bold.ttf",
+        "PlusJakartaSans-SemiBold.ttf",
+        "PlusJakartaSans-Bold.ttf",
+    ], "Missing iOS font registration array"
     scheduler = (ROOT / "composeApp/src/main/java/app/vezuna/notifications/MedicationNotificationScheduler.kt").read_text()
     assert 'CHANNEL_ID = "recorded-medication-reminders"' in scheduler
     health = (ROOT / "composeApp/src/main/java/app/vezuna/health/LegacyHealthConnectMigration.kt").read_text()

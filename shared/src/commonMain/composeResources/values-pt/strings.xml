@@ -58,14 +58,14 @@ em um só lugar.</string>
     <string name="import">Importar</string>
     <string name="import_lab_report">Importar um relatório laboratorial</string>
     <string name="import_review">Revisão da importação</string>
-    <string name="import_review_subtitle">O OCR é um rascunho até você confirmar. Os valores e unidades originais permanecem vinculados a cada resultado.</string>
+    <string name="import_review_subtitle">Revise e confirme os valores extraídos antes de salvar.</string>
     <string name="inline_privacy_active">Privacidade local ativa</string>
     <string name="install_model_first">Instale o modelo antes de selecioná-lo</string>
     <string name="install_verified_store_pack">Instalar modelo</string>
     <string name="lab_records">Registros laboratoriais</string>
-    <string name="lab_records_subtitle">Resultados confirmados com valores originais e referências específicas do relatório.</string>
+    <string name="lab_records_subtitle">Resultados confirmados com referências do laudo.</string>
     <string name="lab_trends">Tendências laboratoriais</string>
-    <string name="lab_trends_subtitle">Somente resultados confirmados. Unidades incompatíveis permanecem separadas.</string>
+    <string name="lab_trends_subtitle">Resultados confirmados, separados por unidade.</string>
     <string name="load_selected_model">Carregar modelo selecionado</string>
     <string name="loaded">Carregado</string>
     <string name="loading_data">Carregando dados do Vezuna</string>
@@ -75,7 +75,7 @@ em um só lugar.</string>
     <string name="manual_single_result">Entrada manual de um resultado</string>
     <string name="medication">Medicamento</string>
     <string name="medication_name">Nome do medicamento</string>
-    <string name="medications_subtitle">Horários fornecidos pelo prescritor, separados para cada perfil.</string>
+    <string name="medications_subtitle">Horários ativos por perfil.</string>
     <string name="meds">Meds</string>
     <string name="minutes_snooze">Adiar 10 min</string>
     <string name="model_action_failed">Falha na ação do modelo</string>
@@ -151,7 +151,7 @@ iOS: %2$s</string>
     <string name="recorded_reminders_note">Lembretes registrados, nunca recomendações de dose.</string>
     <string name="records_in_context">Registros no contexto</string>
     <string name="records_protected">Registros protegidos neste dispositivo</string>
-    <string name="records_selected">%1$s selecionados · somente registros confirmados</string>
+    <string name="records_selected">%1$s selecionados</string>
     <string name="recurrence_daily">Diário</string>
     <string name="recurrence_every_n_days">A cada %1$s dias</string>
     <string name="recurrence_weekly">Semanal</string>
@@ -211,7 +211,7 @@ iOS: %2$s</string>
     <string name="vault_recovery_reset_confirm_body">O Vezuna abrirá sem perfis nem registros. Os arquivos ilegíveis serão mantidos à parte, mas o app não conseguirá lê-los.</string>
     <string name="vault_recovery_reset_confirm_title">Começar com um cofre vazio?</string>
     <string name="vault_recovery_retry">Tentar novamente</string>
-    <string name="vault_recovery_title">Não foi possível abrir seus registros</string>
+    <string name="vault_recovery_title">Registros bloqueados</string>
     <string name="vezuna">Vezuna</string>
     <string name="workflow_accessibility">Fluxo de %1$s</string>
     <string name="workflow_import_review">Importar ou revisar um exame</string>
@@ -322,7 +322,7 @@ iOS: %2$s</string>
     <string name="backup_unsupported_version">Este backup vem de uma versão mais nova ou incompatível do Vezuna</string>
     <string name="backup_same_device_unavailable">Este é um backup do mesmo aparelho. Só pode ser aberto no aparelho que o criou, e a chave desse aparelho não está disponível aqui</string>
     <string name="backup_invalid_content">O conteúdo do backup está danificado ou inválido</string>
-    <string name="backup_section_title">Backup e restauração</string>
+    <string name="backup_section_title">Backups</string>
     <string name="backup_create">Criar backup criptografado</string>
     <string name="backup_restore">Restaurar de um backup</string>
     <string name="backup_passphrase_warning">O backup é protegido somente por esta frase secreta. O Vezuna não consegue recuperá-la: se você a perder, o backup nunca poderá ser aberto.</string>
@@ -354,7 +354,7 @@ iOS: %2$s</string>
     <string name="backup_restore_failed_after_reset">A restauração não terminou. Seus dados anteriores foram separados, não apagados. Tente restaurar novamente.</string>
     <!-- Device vitals -->
     <string name="vitals_title">Sinais do dispositivo</string>
-    <string name="vitals_subtitle">Frequência cardíaca, passos e peso deste dispositivo para %1$s.</string>
+    <string name="vitals_subtitle">Batimentos, passos e peso de %1$s.</string>
     <string name="section_device_health">Dados de saúde do dispositivo</string>
     <string name="linked_profile_explanation">Frequência cardíaca, passos e peso do Health Connect ou Apple Saúde são salvos em um único perfil vinculado. Os outros perfis nunca os recebem, e trocar o vínculo não move os dados já salvos.</string>
     <string name="linked_profile_current">Perfil vinculado: %1$s</string>
@@ -531,7 +531,7 @@ iOS: %2$s</string>
     <string name="today_recent_records">Registros recentes</string>
     <string name="today_report_confirmed">%1$s · Confirmado</string>
     <string name="today_add_record">Adicionar registro</string>
-    <string name="today_saved_on_device">Salvo neste dispositivo</string>
+    <string name="today_saved_on_device">Criptografado neste aparelho</string>
     <string name="today_empty_title">Comece seu histórico</string>
     <string name="today_empty_body">Organize exames, remédios e perfis da família no seu aparelho.</string>
     <string name="today_import_report">Importar laudo</string>
@@ -546,7 +546,7 @@ iOS: %2$s</string>
     <string name="birth_date_optional">Data de nascimento (opcional)</string>
     <string name="birth_date_select">Selecionar data</string>
     <string name="profiles_title">Perfis</string>
-    <string name="profiles_subtitle">Adicione e gerencie perfis para todos da sua casa.</string>
+    <string name="profiles_subtitle">Registros separados para cada pessoa.</string>
     <string name="profile_current">Atual</string>
     <string name="profile_edit_title">Editar perfil</string>
     <string name="profile_save">Salvar alterações</string>
@@ -805,7 +805,7 @@ iOS: %2$s</string>
     <!-- L4 Care (redesign) -->
     <string name="care_subtitle">Agenda de medicamentos</string>
     <string name="care_today">Hoje</string>
-    <string name="care_no_doses_today">Nenhuma dose agendada para hoje.</string>
+    <string name="care_no_doses_today">Sem doses agendadas hoje.</string>
     <string name="care_next_scheduled">Próxima agendada: %1$s</string>
     <string name="care_dose_pending">Pendente</string>
     <string name="care_dose_snoozed_until">Adiada até %1$s</string>
@@ -827,8 +827,8 @@ iOS: %2$s</string>
     <string name="care_dose_recorded_taken">Dose de %1$s registrada como tomada.</string>
     <string name="care_dose_recorded_skipped">Dose de %1$s registrada como pulada.</string>
     <string name="care_dose_snoozed">Lembrete de %1$s adiado até %2$s.</string>
-    <string name="care_empty_title">Nenhum medicamento adicionado</string>
-    <string name="care_empty_body">Adicione seu medicamento e a agenda que você segue.</string>
+    <string name="care_empty_title">Sem medicamentos</string>
+    <string name="care_empty_body">Adicione um medicamento para acompanhar doses e lembretes.</string>
     <string name="care_no_schedule">Nenhuma agenda registrada.</string>
     <string name="care_pause_reminders">Pausar lembretes</string>
     <string name="care_resume_reminders">Retomar lembretes</string>
@@ -856,7 +856,7 @@ iOS: %2$s</string>
     <string name="care_history_note">Os status refletem eventos registrados. Uma dose sem registro 24 horas após o horário é registrada como perdida.</string>
     <string name="care_history_empty">Nenhuma dose registrada neste período.</string>
     <string name="care_reminders_title">Lembretes de medicamentos</string>
-    <string name="care_reminders_intro">Receba um lembrete no horário agendado.</string>
+    <string name="care_reminders_intro">Receba um aviso no horário de cada dose.</string>
     <string name="care_reminders_local">As notificações ficam neste aparelho.</string>
     <string name="care_enable_reminders">Ativar lembretes</string>
     <string name="care_not_now">Agora não</string>
@@ -865,7 +865,7 @@ iOS: %2$s</string>
     <string name="care_open_device_settings">Abrir ajustes do aparelho</string>
     <!-- end L4 Care -->
     <!-- L5 trends -->
-    <string name="tr_subtitle">Acompanhe mudanças ao longo do tempo</string>
+    <string name="tr_subtitle">Evolução ao longo do tempo</string>
     <string name="tr_tab_labs">Exames</string>
     <string name="tr_tab_device">Dispositivo</string>
     <string name="tr_results">Resultados</string>
@@ -1064,11 +1064,11 @@ iOS: %2$s</string>
     <!-- end L6 -->
     <string name="more_subtitle">Ajustes e preferências</string>
     <string name="more_profiles">Perfis</string>
-    <string name="more_profiles_sub">Gerenciar os perfis da casa</string>
+    <string name="more_profiles_sub">Perfis da família</string>
     <string name="more_exports">Exportações</string>
-    <string name="more_exports_sub">Exporte seus registros</string>
+    <string name="more_exports_sub">Relatórios em PDF e CSV</string>
     <string name="more_backups">Backups</string>
-    <string name="more_backups_sub">Gerenciar backups</string>
+    <string name="more_backups_sub">Backups locais criptografados</string>
     <string name="more_privacy_lock">Privacidade e bloqueio</string>
     <string name="more_privacy_lock_sub">Bloqueio e controle de dados</string>
     <string name="more_connections">Dispositivos</string>
@@ -1076,13 +1076,13 @@ iOS: %2$s</string>
     <string name="more_assistant_models">Assistente de IA</string>
     <string name="more_assistant_models_sub">Modelos locais e APIs na nuvem</string>
     <string name="more_appearance">Aparência</string>
-    <string name="more_appearance_sub">Tema e opções de exibição</string>
+    <string name="more_appearance_sub">Tema e exibição</string>
     <string name="more_language">Idioma</string>
-    <string name="more_language_sub">Definido nos ajustes do aparelho</string>
+    <string name="more_language_sub">Idioma do app</string>
     <string name="more_help">Ajuda</string>
-    <string name="more_help_sub">Guias e contribuição open source</string>
+    <string name="more_help_sub">Guias e suporte</string>
     <string name="more_about">Sobre o Vezuna</string>
-    <string name="more_about_sub">Versão do app e código aberto</string>
+    <string name="more_about_sub">Versão e código aberto</string>
     <string name="theme_heading">Tema</string>
     <string name="theme_hint">Escolha um tema de cores para o app.</string>
     <string name="theme_system">Sistema</string>
@@ -1491,4 +1491,6 @@ iOS: %2$s</string>
     <string name="cloud_ai_tier_balanced">Equilibrado</string>
     <string name="cloud_ai_tier_reasoning">Avançado</string>
     <string name="cloud_ai_auto_assign">Auto-selecionar</string>
+    <string name="action_show">Mostrar</string>
+    <string name="action_hide">Ocultar</string>
 </resources>

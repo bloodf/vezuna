@@ -57,11 +57,11 @@ extension Color {
 }
 
 extension Font {
-    static let vezunaTitleLarge = Font.custom("NotoSans-Bold", size: 32, relativeTo: .largeTitle)
-    static let vezunaTitle = Font.custom("NotoSans-Bold", size: 24, relativeTo: .title)
-    static let vezunaHeading = Font.custom("NotoSans-Bold", size: 22, relativeTo: .title2)
-    static let vezunaHeadline = Font.custom("NotoSans-Bold", size: 17, relativeTo: .headline)
-    static let vezunaBody = Font.custom("NotoSans-Regular", size: 17, relativeTo: .body)
-    static let vezunaSecondary = Font.custom("NotoSans-Regular", size: 14, relativeTo: .subheadline)
-    static let vezunaCaption = Font.custom("NotoSans-Regular", size: 12, relativeTo: .caption)
+    static let vezunaTitleLarge = Font.custom("PlusJakartaSans-Bold", size: 30, relativeTo: .largeTitle)
+    static let vezunaTitle = Font.custom("PlusJakartaSans-Bold", size: 24, relativeTo: .title)
+    static let vezunaHeading = Font.custom("PlusJakartaSans-SemiBold", size: 19, relativeTo: .title2)
+    static let vezunaHeadline = Font.custom("NotoSans-SemiBold", size: 16, relativeTo: .headline)
+    static let vezunaBody = Font.custom("NotoSans-Regular", size: 15.5, relativeTo: .body)
+    static let vezunaSecondary = Font.custom("NotoSans-Regular", size: 13, relativeTo: .subheadline)
+    static let vezunaCaption = Font.custom("NotoSans-Medium", size: 11.5, relativeTo: .caption)
 }

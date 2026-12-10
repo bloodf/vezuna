@@ -78,15 +78,15 @@ internal fun MedicationDetailBody(ctx: RouteContext, medication: Medication) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow),
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
     ) {
-        Text(name, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        Text(name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         CategoryPanel(Category.CARE, illustration = Res.drawable.ill_capsule) {
-            medication.strength?.let { Text(it, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.clearOfArt(VezunaTokens.ArtClearanceWide)) }
-            medication.instructions?.let { Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearOfArt(VezunaTokens.ArtClearanceWide)) }
+            medication.strength?.let { Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearOfArt(VezunaTokens.ArtClearanceWide)) }
+            medication.instructions?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clearOfArt(VezunaTokens.ArtClearanceWide)) }
             MedicationStatusTag(status)
             when (status) {
-                MedicationStatus.PAUSED -> Text(vitaText(L10nKey.CARE_PAUSED_NOTE), style = MaterialTheme.typography.bodyLarge)
+                MedicationStatus.PAUSED -> Text(vitaText(L10nKey.CARE_PAUSED_NOTE), style = MaterialTheme.typography.bodySmall)
                 MedicationStatus.STOPPED -> medication.schedules.mapNotNull { it.endDate }.maxOrNull()?.let { end ->
-                    Text(vitaText(L10nKey.CARE_STOPPED_NOTE, formatUiDate(end.atStartOfDayIn(TimeZone.UTC).plusHalfDay())), style = MaterialTheme.typography.bodyLarge)
+                    Text(vitaText(L10nKey.CARE_STOPPED_NOTE, formatUiDate(end.atStartOfDayIn(TimeZone.UTC).plusHalfDay())), style = MaterialTheme.typography.bodySmall)
                 }
                 MedicationStatus.ACTIVE -> Unit
             }
