@@ -31,7 +31,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import app.vezuna.ui.care.conciseReminderDetail
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.vezuna.domain.DashboardDose
@@ -183,8 +184,8 @@ private fun NextDosePanel(ctx: RouteContext, data: ProfileData, dose: DashboardD
         Text(vitaText(L10nKey.NEXT_DOSE), style = MaterialTheme.typography.labelMedium, modifier = clearOfArt.semantics { heading() })
         Text(vitaText(L10nKey.TODAY_SCHEDULED_FOR, formatUiDateTime(dose.scheduledFor)), style = MaterialTheme.typography.bodySmall, modifier = clearOfArt)
         Text(dose.medicationName, style = MaterialTheme.typography.titleLarge, modifier = clearOfArt)
-        listOfNotNull(dose.instructions, dose.strength).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium)
+        conciseReminderDetail(dose.strength, dose.instructions, dose.medicationName).takeIf { it.isNotEmpty() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         PrimaryButton(
             vitaText(L10nKey.TODAY_MARK_TAKEN),

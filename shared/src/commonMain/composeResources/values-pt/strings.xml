@@ -1647,6 +1647,12 @@ iOS: %2$s</string>
     <string name="entry_set_report_date">Data da coleta para todos os exames</string>
     <string name="entry_set_report_date_help">Preencha uma única vez para aplicar a todos os resultados deste laudo.</string>
     <string name="entry_confirm_all_ready">Confirmar todos os prontos (%1$d)</string>
+    <string name="entry_confirm_selected">Confirmar selecionados (%1$d)</string>
+    <string name="entry_reject_selected">Descartar (%1$d)</string>
+    <string name="entry_batch_rejected">%1$d resultados descartados. Você pode restaurá-los abaixo.</string>
+    <string name="entry_select_all">Selecionar todos</string>
+    <string name="entry_clear_selection">Limpar</string>
+    <string name="entry_change_report_date">Alterar data de todos</string>
     <string name="care_scan_medication_title">Preencher por receita PDF ou foto</string>
     <string name="care_scan_medication_body">Importe uma receita em PDF ou fotografe a caixa para preencher nome, dose, horários e estoque.</string>
     <string name="care_scan_pdf">PDF / Arquivo</string>

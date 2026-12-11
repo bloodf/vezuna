@@ -57,12 +57,10 @@ internal fun mergePrescriberInstructions(
     prescriber: PrescriberInfo,
     prescribedByLine: String,
 ): String {
-    val clinician = prescriber.formattedClinician()
-    if (clinician.isBlank()) return instructions.trim()
     val clean = instructions.trim()
-    if (clean.isBlank()) return prescribedByLine
-    if (prescriber.name.isNotBlank() && clean.contains(prescriber.name, ignoreCase = true)) return clean
-    return "$clean\n$prescribedByLine"
+    if (clean.isNotBlank()) return clean
+    val clinician = prescriber.formattedClinician()
+    return if (clinician.isNotBlank()) prescribedByLine else ""
 }
 
 internal fun prescriptionFailureKey(reason: ImportFailureReason): L10nKey = when (reason) {

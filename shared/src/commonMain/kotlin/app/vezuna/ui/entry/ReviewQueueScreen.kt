@@ -4,6 +4,8 @@ import app.vezuna.ui.components.clearOfNavigationBar
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,11 +16,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +67,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import vezuna.shared.generated.resources.Res
+import vezuna.shared.generated.resources.ic_edit
 import vezuna.shared.generated.resources.ic_file_text
 import vezuna.shared.generated.resources.ic_info
 import vezuna.shared.generated.resources.ic_scan
@@ -84,7 +90,15 @@ internal fun ReviewQueueScreen(ctx: RouteContext) {
     FocusedTaskScaffold(title = vitaText(L10nKey.ENTRY_REVIEW_TITLE), onBack = ctx::back) {
         val data = ctx.state.data ?: return@FocusedTaskScaffold
         val groups = data.reviewGroups()
-        val pendingTotal = groups.sumOf { it.pending.size }
+        val pendingGroups = groups.filter { it.pending.isNotEmpty() }
+        val pendingTotal = pendingGroups.sumOf { it.pending.size }
+        val totalReady = pendingGroups.sumOf { group ->
+            group.pending.count { c -> !c.needsNumberChoice && (chosenDates[c.candidateId] != null || c.collectedAtKnown) }
+        }
+        val readyGroupsCount = pendingGroups.count { group ->
+            group.pending.any { c -> !c.needsNumberChoice && (chosenDates[c.candidateId] != null || c.collectedAtKnown) }
+        }
+        var confirmingAllReports by remember { mutableStateOf(false) }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfNavigationBar().padding(horizontal = VezunaTokens.Gutter, vertical = VezunaTokens.SpaceMd),
             verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
@@ -95,6 +109,25 @@ internal fun ReviewQueueScreen(ctx: RouteContext) {
                 else -> EmptyState(
                     Res.drawable.ill_record_empty, vitaText(L10nKey.NOTHING_AWAITING_REVIEW), vitaText(L10nKey.REVIEW_TRACKING),
                     actionLabel = vitaText(L10nKey.ENTRY_ADD_RECORD), onAction = { ctx.controller.navigator.finishAndGo(AppScreen.ImportSource) },
+                )
+            }
+            if (readyGroupsCount > 1 && totalReady > 0) {
+                PrimaryButton(
+                    vitaText(L10nKey.ENTRY_CONFIRM_ALL_READY, totalReady),
+                    {
+                        confirmingAllReports = true
+                        ctx.scope.launch {
+                            try {
+                                val outcome = ctx.controller.confirmAllReadyCandidates(chosenDates)
+                                ctx.controller.importSession.confirmedMany(outcome.confirmed)
+                            } finally {
+                                confirmingAllReports = false
+                            }
+                        }
+                    },
+                    Modifier.fillMaxWidth(),
+                    loading = confirmingAllReports,
+                    enabled = !confirmingAllReports && !ctx.state.loading,
                 )
             }
             details?.let { found ->
@@ -108,7 +141,7 @@ internal fun ReviewQueueScreen(ctx: RouteContext) {
                     )
                 }
             }
-            groups.filter { it.pending.isNotEmpty() }.forEach { group ->
+            pendingGroups.forEach { group ->
                 PendingGroup(ctx, group, chosenDates, onEditReport = { editing = it })
             }
             val rejected = groups.flatMap { it.rejected }
@@ -141,6 +174,7 @@ private fun PendingBanner(count: Int) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PendingGroup(ctx: RouteContext, group: ReviewGroup, chosenDates: Map<String, Instant>, onEditReport: (LabReport) -> Unit) {
     val data = ctx.state.data ?: return
@@ -151,23 +185,58 @@ private fun PendingGroup(ctx: RouteContext, group: ReviewGroup, chosenDates: Map
     val readyCandidates = group.pending.filter { candidate ->
         !candidate.needsNumberChoice && (chosenDates[candidate.candidateId] != null || candidate.collectedAtKnown)
     }
+    val readyIds = remember(readyCandidates) { readyCandidates.map { it.candidateId }.toSet() }
+    val pendingIds = remember(group.pending) { group.pending.map { it.candidateId }.toSet() }
     val sourceDocumentId = group.document?.documentId ?: group.pending.firstOrNull()?.sourceDocumentId
-    var confirmingAll by remember(sourceDocumentId) { mutableStateOf(false) }
+    var selectedIds by remember(sourceDocumentId) { mutableStateOf(readyIds) }
+    var previousReadyIds by remember(sourceDocumentId) { mutableStateOf(readyIds) }
+    var showDateEditor by remember(sourceDocumentId) { mutableStateOf(false) }
+    var batchBusy by remember(sourceDocumentId) { mutableStateOf(false) }
+
+    // Keep selection synced when candidates are removed or newly become ready (e.g. after setting report date).
+    LaunchedEffect(pendingIds, readyIds) {
+        val newlyReady = readyIds - previousReadyIds
+        selectedIds = (selectedIds intersect pendingIds) + newlyReady
+        previousReadyIds = readyIds
+    }
+
+    val selectedReadyIds = selectedIds intersect readyIds
+    val selectedAnyIds = selectedIds intersect pendingIds
     val pages = group.document?.let { 1 + it.pageVaultKeys.size } ?: 1
     val supporting = listOfNotNull(
         sharedDate?.let { vitaText(L10nKey.ENTRY_COLLECTION_DATE_VALUE, formatUiDate(it)) },
         group.report?.orderedAt?.let { vitaText(L10nKey.REPORT_ORDER_DATE, formatUiDate(it)) },
         if (pages > 1) vitaPlural(L10nKey.ENTRY_PAGES, pages) else null,
     ).joinToString("\n").ifBlank { null }
+
     GroupedRows {
-        ListRow(name, supporting = supporting, leadingIcon = Res.drawable.ic_file_text, category = Category.RECORDS)
-        if (missingDateCount > 0) {
-            Column(Modifier.fillMaxWidth().padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
+        ListRow(
+            name,
+            supporting = supporting,
+            leadingIcon = Res.drawable.ic_file_text,
+            category = Category.RECORDS,
+            trailing = group.report?.let { report ->
+                {
+                    IconButton(onClick = { onEditReport(report) }) {
+                        Icon(
+                            painterResource(Res.drawable.ic_edit),
+                            contentDescription = vitaText(L10nKey.ENTRY_EDIT_REPORT_DETAILS),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            },
+        )
+        if (missingDateCount > 0 || showDateEditor) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = VezunaTokens.SpaceMd, vertical = VezunaTokens.SpaceSm), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
                 CollectionDateField(
                     date = sharedDate,
                     onDate = { picked, _ ->
-                        if (picked != null) {
+                        if (picked != null && sourceDocumentId != null) {
                             ctx.controller.importSession.chooseDate(group.pending.map { it.candidateId }, picked)
+                            showDateEditor = false
+                            ctx.scope.launch { ctx.controller.updateReportCollectionDate(sourceDocumentId, picked) }
                         }
                     },
                     label = vitaText(L10nKey.ENTRY_SET_REPORT_DATE),
@@ -175,40 +244,101 @@ private fun PendingGroup(ctx: RouteContext, group: ReviewGroup, chosenDates: Map
                 )
             }
         }
-        group.pending.forEach { candidate ->
-            CandidateRow(candidate, hasDate = chosenDates[candidate.candidateId] != null || candidate.collectedAtKnown) {
-                ctx.navigate(AppScreen.CandidateReview(candidate.candidateId))
-            }
-        }
-    }
-    if (readyCandidates.isNotEmpty() && sourceDocumentId != null) {
-        PrimaryButton(
-            vitaText(L10nKey.ENTRY_CONFIRM_ALL_READY, readyCandidates.size),
-            {
-                confirmingAll = true
-                ctx.scope.launch {
-                    try {
-                        val outcome = ctx.controller.confirmReadyCandidates(sourceDocumentId, chosenDates)
-                        ctx.controller.importSession.confirmedMany(outcome.confirmed)
-                    } finally {
-                        confirmingAll = false
+        // Batch controls right at the TOP of the report card so users never have to scroll past dozens of rows.
+        if (sourceDocumentId != null) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = VezunaTokens.SpaceMd, vertical = VezunaTokens.SpaceSm),
+                verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
+            ) {
+                if (selectedReadyIds.isNotEmpty()) {
+                    val confirmLabel = if (selectedReadyIds.size == readyCandidates.size) {
+                        vitaText(L10nKey.ENTRY_CONFIRM_ALL_READY, selectedReadyIds.size)
+                    } else {
+                        vitaText(L10nKey.ENTRY_CONFIRM_SELECTED, selectedReadyIds.size)
+                    }
+                    PrimaryButton(
+                        confirmLabel,
+                        {
+                            batchBusy = true
+                            val targetIds = selectedReadyIds
+                            ctx.scope.launch {
+                                try {
+                                    val outcome = ctx.controller.confirmCandidates(sourceDocumentId, targetIds, chosenDates)
+                                    ctx.controller.importSession.confirmedMany(outcome.confirmed)
+                                } finally {
+                                    batchBusy = false
+                                }
+                            }
+                        },
+                        Modifier.fillMaxWidth(),
+                        loading = batchBusy,
+                        enabled = !batchBusy && !ctx.state.loading,
+                    )
+                }
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
+                    verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+                ) {
+                    if (selectedAnyIds.isNotEmpty()) {
+                        SecondaryButton(
+                            vitaText(L10nKey.ENTRY_REJECT_SELECTED, selectedAnyIds.size),
+                            {
+                                batchBusy = true
+                                val targetIds = selectedAnyIds
+                                ctx.scope.launch {
+                                    try {
+                                        ctx.controller.rejectCandidates(sourceDocumentId, targetIds)
+                                    } finally {
+                                        batchBusy = false
+                                    }
+                                }
+                            },
+                            enabled = !batchBusy && !ctx.state.loading,
+                        )
+                    }
+                    if (group.pending.size > 1) {
+                        val allSelected = selectedAnyIds.size == pendingIds.size
+                        TertiaryButton(
+                            vitaText(if (allSelected) L10nKey.ENTRY_CLEAR_SELECTION else L10nKey.ENTRY_SELECT_ALL),
+                            { selectedIds = if (allSelected) emptySet() else pendingIds },
+                            enabled = !batchBusy,
+                        )
+                    }
+                    if (missingDateCount == 0 && !showDateEditor) {
+                        TertiaryButton(
+                            vitaText(L10nKey.ENTRY_CHANGE_REPORT_DATE),
+                            { showDateEditor = true },
+                            enabled = !batchBusy,
+                        )
                     }
                 }
-            },
-            Modifier.fillMaxWidth(),
-            loading = confirmingAll,
-            enabled = !confirmingAll && !ctx.state.loading,
-        )
-        SecondaryButton(vitaText(L10nKey.ENTRY_REVIEW_VALUES), { ctx.navigate(AppScreen.CandidateReview(group.pending.first().candidateId)) }, Modifier.fillMaxWidth(), enabled = !confirmingAll)
-    } else {
-        PrimaryButton(vitaText(L10nKey.ENTRY_REVIEW_VALUES), { ctx.navigate(AppScreen.CandidateReview(group.pending.first().candidateId)) }, Modifier.fillMaxWidth())
+            }
+        }
+        group.pending.forEach { candidate ->
+            val checked = candidate.candidateId in selectedIds
+            CandidateRow(
+                candidate = candidate,
+                hasDate = chosenDates[candidate.candidateId] != null || candidate.collectedAtKnown,
+                selected = checked,
+                onToggleSelected = { isChecked ->
+                    selectedIds = if (isChecked) selectedIds + candidate.candidateId else selectedIds - candidate.candidateId
+                },
+                onClick = { ctx.navigate(AppScreen.CandidateReview(candidate.candidateId)) },
+            )
+        }
     }
-    group.report?.let { report -> TertiaryButton(vitaText(L10nKey.ENTRY_EDIT_REPORT_DETAILS), { onEditReport(report) }, Modifier.fillMaxWidth()) }
 }
 
-/** One focus stop: name, value as extracted and every flag, read together. */
+/** One focus stop: name, value as extracted and every flag, plus batch checkbox without needing to open the item. */
 @Composable
-private fun CandidateRow(candidate: OcrCandidate, hasDate: Boolean, onClick: () -> Unit) {
+private fun CandidateRow(
+    candidate: OcrCandidate,
+    hasDate: Boolean,
+    selected: Boolean,
+    onToggleSelected: (Boolean) -> Unit,
+    onClick: () -> Unit,
+) {
     val flags = listOfNotNull(
         vitaText(L10nKey.ENTRY_CHECK_NUMBER).takeIf { candidate.needsNumberChoice },
         vitaText(L10nKey.ENTRY_DATE_NEEDED).takeIf { !hasDate },
@@ -217,7 +347,12 @@ private fun CandidateRow(candidate: OcrCandidate, hasDate: Boolean, onClick: () 
         title = candidate.displayName,
         onClick = onClick,
         supporting = (listOf(candidate.valueText()) + flags).joinToString("\n"),
-        trailing = { StatusTag(vitaText(L10nKey.STATUS_NEEDS_REVIEW), if (flags.isEmpty()) StatusKind.NEEDS_REVIEW else StatusKind.WARNING) },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
+                StatusTag(vitaText(L10nKey.STATUS_NEEDS_REVIEW), if (flags.isEmpty()) StatusKind.NEEDS_REVIEW else StatusKind.WARNING)
+                Checkbox(checked = selected, onCheckedChange = onToggleSelected)
+            }
+        },
         stackTrailing = true,
     )
 }

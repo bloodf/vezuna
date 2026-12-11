@@ -5,7 +5,9 @@ import app.vezuna.domain.ConfirmationStatus
 import app.vezuna.domain.LabObservation
 import app.vezuna.domain.LabReport
 import app.vezuna.domain.ObservationRevision
+import app.vezuna.domain.OcrCandidate
 import app.vezuna.domain.OcrRevision
+import app.vezuna.domain.ProfileData
 import app.vezuna.domain.ReferenceRange
 import app.vezuna.domain.allDocuments
 import app.vezuna.localization.L10nKey
@@ -101,11 +103,20 @@ internal class RecordsController(private val core: ControllerCore, private val n
 
     /**
      * Confirms every unreviewed candidate of [sourceDocumentId] that is non-ambiguous and has a known
-     * or user-chosen collection date, in a single pass. Duplicates are skipped cleanly; ambiguous or
-     * incomplete candidates stay in the queue for manual review.
+     * or user-chosen collection date, in a single pass.
      */
     suspend fun confirmReadyCandidates(
         sourceDocumentId: String,
+        chosenDates: Map<String, kotlin.time.Instant>,
+    ): BatchConfirmOutcome = confirmCandidates(sourceDocumentId, candidateIds = null, chosenDates = chosenDates)
+
+    /**
+     * Confirms selected (or all when [candidateIds] is null) unreviewed, non-ambiguous candidates of
+     * [sourceDocumentId] that have a known or user-chosen collection date, in a single pass.
+     */
+    suspend fun confirmCandidates(
+        sourceDocumentId: String,
+        candidateIds: Set<String>?,
         chosenDates: Map<String, kotlin.time.Instant>,
     ): BatchConfirmOutcome {
         var confirmed = 0
@@ -116,83 +127,14 @@ internal class RecordsController(private val core: ControllerCore, private val n
             val report = data.reports.firstOrNull { it.sourceDocumentId == sourceDocumentId }
                 ?: failMessage(L10nKey.REPORT_NOT_FOUND)
             val pending = data.ocrCandidates.filter {
-                it.sourceDocumentId == sourceDocumentId && it.status == ConfirmationStatus.UNREVIEWED
+                it.sourceDocumentId == sourceDocumentId &&
+                    it.status == ConfirmationStatus.UNREVIEWED &&
+                    (candidateIds == null || it.candidateId in candidateIds)
             }
-            for (candidate in pending) {
-                val date = chosenDates[candidate.candidateId] ?: candidate.collectedAt.takeIf { candidate.collectedAtKnown }
-                if (date == null || candidate.rawToken != null) {
-                    remaining++
-                    continue
-                }
-                val code = candidate.testCode.trim()
-                val name = candidate.displayName.trim()
-                if (code.isBlank() || name.isBlank()) {
-                    remaining++
-                    continue
-                }
-                val result = runCatching {
-                    resolveResultValue(
-                        candidate.looksQualitative,
-                        candidate.rawValue.trim(),
-                        candidate.rawUnit.trim(),
-                        listOf(candidate.rawValue.trim(), localizeDecimalText(candidate.rawValue)),
-                    )
-                }.getOrNull()
-                if (result == null) {
-                    remaining++
-                    continue
-                }
-                val range = reviewedRange(
-                    candidate.referenceRange,
-                    null,
-                    candidate.referenceRange.lower?.toString().orEmpty(),
-                    candidate.referenceRange.upper?.toString().orEmpty(),
-                    result.unit,
-                    result.qualitativeValue != null,
-                )
-                val inserted = repository.addObservation(
-                    LabObservation(
-                        profileId = data.profile.profileId,
-                        observationId = randomId(),
-                        reportId = report.reportId,
-                        testCode = code,
-                        displayName = name,
-                        originalValue = result.value,
-                        originalUnit = result.unit,
-                        normalizedValue = result.normalized.value,
-                        normalizedUnit = result.normalized.unit,
-                        referenceRange = range,
-                        collectedAt = date,
-                        confirmation = ConfirmationStatus.CONFIRMED,
-                        qualitativeValue = result.qualitativeValue,
-                        valueDecimals = result.decimals,
-                    ),
-                )
-                if (!inserted) {
-                    // Already recorded as a confirmed duplicate; move out of active queue (reversible via Restore).
-                    repository.updateCandidate(candidate.copy(status = ConfirmationStatus.REJECTED))
-                    skippedDuplicates++
-                    continue
-                }
-                val revisions = candidate.revisions + OcrRevision(
-                    data.profile.profileId,
-                    randomId(),
-                    currentInstant(),
-                    "${candidate.rawValue} ${candidate.rawUnit}".trim(),
-                    "${candidate.rawValue.trim()} ${result.unit}".trim(),
-                )
-                repository.updateCandidate(
-                    candidate.copy(
-                        testCode = code,
-                        displayName = name,
-                        collectedAt = date,
-                        collectedAtKnown = true,
-                        status = ConfirmationStatus.CONFIRMED,
-                        revisions = revisions,
-                    ),
-                )
-                confirmed++
-            }
+            val result = confirmBatch(data, pending, mapOf(sourceDocumentId to report.reportId), chosenDates)
+            confirmed = result.confirmed
+            skippedDuplicates = result.skippedDuplicates
+            remaining = result.remaining
             core.reloadCurrentProfile()
             if (!core.isOpen(data.profile.profileId)) return@operation
             if (confirmed > 0) {
@@ -206,6 +148,163 @@ internal class RecordsController(private val core: ControllerCore, private val n
             }
         }
         return BatchConfirmOutcome(confirmed = confirmed, skippedDuplicates = skippedDuplicates, remaining = remaining)
+    }
+
+    /** Confirms every ready, non-ambiguous candidate across all pending reports in a single pass. */
+    suspend fun confirmAllReadyCandidates(
+        chosenDates: Map<String, kotlin.time.Instant>,
+    ): BatchConfirmOutcome {
+        var confirmed = 0
+        var skippedDuplicates = 0
+        var remaining = 0
+        core.operation {
+            val data = core.requireData()
+            val reportsByDoc = data.reports.mapNotNull { report ->
+                report.sourceDocumentId?.let { it to report.reportId }
+            }.toMap()
+            val pending = data.ocrCandidates.filter { it.status == ConfirmationStatus.UNREVIEWED }
+            val result = confirmBatch(data, pending, reportsByDoc, chosenDates)
+            confirmed = result.confirmed
+            skippedDuplicates = result.skippedDuplicates
+            remaining = result.remaining
+            core.reloadCurrentProfile()
+            if (!core.isOpen(data.profile.profileId)) return@operation
+            if (confirmed > 0) {
+                core.mutableState.value = core.mutableState.value.copy(
+                    notice = pluralMessage(L10nKey.ENTRY_RESULTS_CONFIRMED, confirmed),
+                )
+            } else if (skippedDuplicates > 0) {
+                core.mutableState.value = core.mutableState.value.copy(
+                    notice = message(L10nKey.DUPLICATE_CLINICAL_RESULT),
+                )
+            }
+        }
+        return BatchConfirmOutcome(confirmed = confirmed, skippedDuplicates = skippedDuplicates, remaining = remaining)
+    }
+
+    private suspend fun confirmBatch(
+        data: ProfileData,
+        pending: List<OcrCandidate>,
+        reportsByDoc: Map<String, String>,
+        chosenDates: Map<String, kotlin.time.Instant>,
+    ): BatchConfirmOutcome {
+        var confirmed = 0
+        var skippedDuplicates = 0
+        var remaining = 0
+        for (candidate in pending) {
+            val reportId = reportsByDoc[candidate.sourceDocumentId]
+            val date = chosenDates[candidate.candidateId] ?: candidate.collectedAt.takeIf { candidate.collectedAtKnown }
+            if (reportId == null || date == null || candidate.rawToken != null) {
+                remaining++
+                continue
+            }
+            val code = candidate.testCode.trim()
+            val name = candidate.displayName.trim()
+            if (code.isBlank() || name.isBlank()) {
+                remaining++
+                continue
+            }
+            val result = runCatching {
+                resolveResultValue(
+                    candidate.looksQualitative,
+                    candidate.rawValue.trim(),
+                    candidate.rawUnit.trim(),
+                    listOf(candidate.rawValue.trim(), localizeDecimalText(candidate.rawValue)),
+                )
+            }.getOrNull()
+            if (result == null) {
+                remaining++
+                continue
+            }
+            val range = reviewedRange(
+                candidate.referenceRange,
+                null,
+                candidate.referenceRange.lower?.toString().orEmpty(),
+                candidate.referenceRange.upper?.toString().orEmpty(),
+                result.unit,
+                result.qualitativeValue != null,
+            )
+            val inserted = repository.addObservation(
+                LabObservation(
+                    profileId = data.profile.profileId,
+                    observationId = randomId(),
+                    reportId = reportId,
+                    testCode = code,
+                    displayName = name,
+                    originalValue = result.value,
+                    originalUnit = result.unit,
+                    normalizedValue = result.normalized.value,
+                    normalizedUnit = result.normalized.unit,
+                    referenceRange = range,
+                    collectedAt = date,
+                    confirmation = ConfirmationStatus.CONFIRMED,
+                    qualitativeValue = result.qualitativeValue,
+                    valueDecimals = result.decimals,
+                ),
+            )
+            if (!inserted) {
+                repository.updateCandidate(candidate.copy(status = ConfirmationStatus.REJECTED))
+                skippedDuplicates++
+                continue
+            }
+            val revisions = candidate.revisions + OcrRevision(
+                data.profile.profileId,
+                randomId(),
+                currentInstant(),
+                "${candidate.rawValue} ${candidate.rawUnit}".trim(),
+                "${candidate.rawValue.trim()} ${result.unit}".trim(),
+            )
+            repository.updateCandidate(
+                candidate.copy(
+                    testCode = code,
+                    displayName = name,
+                    collectedAt = date,
+                    collectedAtKnown = true,
+                    status = ConfirmationStatus.CONFIRMED,
+                    revisions = revisions,
+                ),
+            )
+            confirmed++
+        }
+        return BatchConfirmOutcome(confirmed = confirmed, skippedDuplicates = skippedDuplicates, remaining = remaining)
+    }
+
+    /** Moves selected pending candidates of [sourceDocumentId] to REJECTED in one batch (reversible via Restore). */
+    suspend fun rejectCandidates(sourceDocumentId: String, candidateIds: Set<String>): Int {
+        var rejected = 0
+        core.operation {
+            val data = core.requireData()
+            val targets = data.ocrCandidates.filter {
+                it.sourceDocumentId == sourceDocumentId &&
+                    it.status == ConfirmationStatus.UNREVIEWED &&
+                    it.candidateId in candidateIds
+            }
+            for (candidate in targets) {
+                repository.updateCandidate(candidate.copy(status = ConfirmationStatus.REJECTED))
+                rejected++
+            }
+            if (rejected > 0) {
+                core.reloadCurrentProfile()
+                if (!core.isOpen(data.profile.profileId)) return@operation
+                core.mutableState.value = core.mutableState.value.copy(
+                    notice = message(L10nKey.ENTRY_BATCH_REJECTED, rejected),
+                )
+            }
+        }
+        return rejected
+    }
+
+    /** Persists a report-level collection date onto every unreviewed candidate of [sourceDocumentId]. */
+    suspend fun updateReportCollectionDate(sourceDocumentId: String, date: kotlin.time.Instant) = core.operation {
+        val data = core.requireData()
+        val targets = data.ocrCandidates.filter {
+            it.sourceDocumentId == sourceDocumentId && it.status == ConfirmationStatus.UNREVIEWED
+        }
+        if (targets.isEmpty()) return@operation
+        for (candidate in targets) {
+            repository.updateCandidate(candidate.copy(collectedAt = date, collectedAtKnown = true))
+        }
+        core.reloadCurrentProfile()
     }
 
     /**

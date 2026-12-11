@@ -1647,6 +1647,12 @@ iOS: %2$s</string>
     <string name="entry_set_report_date">Fecha de toma para todos los análisis</string>
     <string name="entry_set_report_date_help">Configúrala una vez para aplicarla a todos los resultados de este informe.</string>
     <string name="entry_confirm_all_ready">Confirmar todos los listos (%1$d)</string>
+    <string name="entry_confirm_selected">Confirmar seleccionados (%1$d)</string>
+    <string name="entry_reject_selected">Descartar (%1$d)</string>
+    <string name="entry_batch_rejected">%1$d resultados descartados. Puedes restaurarlos abajo.</string>
+    <string name="entry_select_all">Seleccionar todos</string>
+    <string name="entry_clear_selection">Limpiar</string>
+    <string name="entry_change_report_date">Cambiar fecha de todos</string>
     <string name="care_scan_medication_title">Completar desde receta PDF o foto</string>
     <string name="care_scan_medication_body">Importa una receta PDF o toma una foto de la caja para completar nombre, dosis, horarios y cantidad.</string>
     <string name="care_scan_pdf">PDF / Archivo</string>

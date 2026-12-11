@@ -47,8 +47,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -61,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -391,7 +392,8 @@ fun VezunaApp(
                                     }
                                 }
                             }
-                            LoadingIndicator(!state.onboarding && (state.loading || nativeBusy), motionEnabled, loadingDescription, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+                            val showGlobalLoading = !state.onboarding && nav.current !is AppScreen.AiChat && nav.current !is AppScreen.Models && (state.loading || nativeBusy)
+                            LoadingIndicator(showGlobalLoading, motionEnabled, loadingDescription, Modifier.align(Alignment.TopCenter).statusBarsPadding().fillMaxWidth())
                             if (tabBarShown) {
                                 VezunaNavigationBar(
                                     current = nav.root,
@@ -425,18 +427,28 @@ private fun entryKey(profileId: String?, root: Destination, depth: Int, screen: 
 
 @Composable
 private fun LoadingIndicator(visible: Boolean, motionEnabled: Boolean, description: String, modifier: Modifier) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            kotlinx.coroutines.delay(200L)
+            shown = true
+        } else {
+            shown = false
+        }
+    }
     AnimatedVisibility(
-        visible = visible,
+        visible = shown,
         modifier = modifier,
         enter = if (motionEnabled) fadeIn() else androidx.compose.animation.EnterTransition.None,
         exit = if (motionEnabled) fadeOut() else androidx.compose.animation.ExitTransition.None,
     ) {
-        CircularProgressIndicator(
-            Modifier.padding(8.dp).semantics {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().height(3.dp).semantics {
                 contentDescription = description
                 liveRegion = LiveRegionMode.Polite
             },
-            strokeWidth = 3.dp,
+            color = VezunaTokens.Mint,
+            trackColor = Color.Transparent,
         )
     }
 }

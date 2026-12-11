@@ -173,6 +173,26 @@ class AppController(
         chosenDates: Map<String, kotlin.time.Instant>,
     ): app.vezuna.ui.records.BatchConfirmOutcome = records.confirmReadyCandidates(sourceDocumentId, chosenDates)
 
+    /** Confirms selected (or all) ready candidates of [sourceDocumentId] in one batch. */
+    suspend fun confirmCandidates(
+        sourceDocumentId: String,
+        candidateIds: Set<String>?,
+        chosenDates: Map<String, kotlin.time.Instant>,
+    ): app.vezuna.ui.records.BatchConfirmOutcome = records.confirmCandidates(sourceDocumentId, candidateIds, chosenDates)
+
+    /** Confirms every ready candidate across all pending reports in one batch. */
+    suspend fun confirmAllReadyCandidates(
+        chosenDates: Map<String, kotlin.time.Instant>,
+    ): app.vezuna.ui.records.BatchConfirmOutcome = records.confirmAllReadyCandidates(chosenDates)
+
+    /** Moves selected pending candidates of [sourceDocumentId] to rejected (reversible via Restore). */
+    suspend fun rejectCandidates(sourceDocumentId: String, candidateIds: Set<String>): Int =
+        records.rejectCandidates(sourceDocumentId, candidateIds)
+
+    /** Persists a report-level collection date onto all unreviewed candidates of [sourceDocumentId]. */
+    suspend fun updateReportCollectionDate(sourceDocumentId: String, date: kotlin.time.Instant) =
+        records.updateReportCollectionDate(sourceDocumentId, date)
+
     /** A result typed in from a paper report: no source file, a new "manual" report, and a confirmed result. The collection date is required. */
     suspend fun addManualResult(
         testCode: String,

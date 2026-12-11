@@ -287,7 +287,12 @@ object MedicationPrescriptionParser {
         val headline = ingredientLines.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
         val fullBlockText = normalizedLines.joinToString("\n")
         val ingredientText = ingredientLines.joinToString("\n")
-        val posologyText = instructionLines.joinToString(". ")
+        val posologyText = instructionLines
+            .map { line ->
+                line.replace(Regex("\\s*(?:\\b(?:rua|av\\.?|avenida)\\s+[A-Za-zÀ-ÿ].*|\\btelefone\\b.*)$", RegexOption.IGNORE_CASE), "").trim()
+            }
+            .filter { it.isNotBlank() }
+            .joinToString(". ")
 
         val firstStrength = STRENGTH_REGEX.find(headline)?.groupValues?.get(1)?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
         if (firstStrength.isBlank() && instructionLines.isEmpty()) return null
@@ -295,8 +300,18 @@ object MedicationPrescriptionParser {
         val displayName = extractDisplayName(headline, firstStrength)
         if (displayName.length < 2) return null
 
-        val extraIngredients = if (ingredientLines.size > 1) {
-            ingredientLines.map { it.replace(DOTTED_LEADER, " ").replace(Regex("\\s+"), " ").trim() }.joinToString("; ")
+        // Only attach extra ingredients for genuine compounded formulas (skip commercial packaging/manufacturer/generic-subtitle lines).
+        val commercialNoise = Regex("\\b(?:embalagem|comprimido\\s+revestido|liberacao\\s+prolongada|gsk|glaxosmithkline|laboratorio)\\b")
+        val compoundedExtras = ingredientLines.drop(1).filter { line ->
+            val folded = foldedText(line)
+            !commercialNoise.containsMatchIn(folded) &&
+                STRENGTH_REGEX.containsMatchIn(line) &&
+                !(firstStrength.isNotBlank() && ingredientLines.size == 2 && folded.contains(foldedText(firstStrength)) && folded.startsWith("cloridrato "))
+        }
+        val extraIngredients = if (compoundedExtras.isNotEmpty()) {
+            (listOf(headline) + compoundedExtras)
+                .map { it.replace(DOTTED_LEADER, " ").replace(Regex("\\s+"), " ").trim() }
+                .joinToString("; ")
         } else {
             ""
         }

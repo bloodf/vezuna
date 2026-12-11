@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.vezuna.domain.ProfileData
 import app.vezuna.importer.ExtractedPrescription
@@ -272,7 +273,7 @@ private fun TodayPanel(ctx: RouteContext, data: ProfileData, onDose: (CareDose) 
 private fun TodayDoseRow(dose: CareDose, onClick: () -> Unit) {
     val d = dose.dose
     val time = d.scheduledFor.localTime()
-    val detail = listOfNotNull(d.instructions, d.strength).joinToString(" · ")
+    val detail = conciseReminderDetail(d.strength, d.instructions, d.medicationName)
     val state = doseStateText(dose)
     val description = vitaText(L10nKey.CARE_DOSE_ROW, time, listOf(d.medicationName, detail).filter { it.isNotBlank() }.joinToString(", "), state)
     Surface(
@@ -288,7 +289,7 @@ private fun TodayDoseRow(dose: CareDose, onClick: () -> Unit) {
         val details = @Composable { modifier: Modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
                 Text(d.medicationName, style = MaterialTheme.typography.titleMedium)
-                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 DoseStateLabel(dose)
             }
         }
@@ -368,7 +369,7 @@ private fun MedicationList(
         GroupedRows {
             data.medications.forEach { medication ->
                 val status = medication.status
-                val detail = listOfNotNull(medication.instructions, medication.strength).joinToString(" · ").ifBlank { null }
+                val detail = conciseReminderDetail(medication.strength, medication.instructions, medication.displayName).ifBlank { null }
                 ListRow(
                     medication.displayName,
                     onClick = { ctx.navigate(AppScreen.MedicationDetail(medication.medicationId)) },

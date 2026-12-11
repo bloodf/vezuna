@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.UserText
@@ -42,8 +43,8 @@ internal fun DoseActionSheet(ctx: RouteContext, dose: CareDose, onDismiss: () ->
         ctx.runThenAnnounce(notice, operation)
     }
     VezunaSheet(title = name, onDismiss = onDismiss) {
-        listOfNotNull(d.instructions, d.strength).takeIf { it.isNotEmpty() }?.let {
-            Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        conciseReminderDetail(d.strength, d.instructions, name).takeIf { it.isNotEmpty() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
             Icon(painterResource(Res.drawable.ic_clock), contentDescription = null, modifier = Modifier.size(22.dp))

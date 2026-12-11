@@ -1647,6 +1647,12 @@ iOS: %2$s</string>
     <string name="entry_set_report_date">Collection date for all results</string>
     <string name="entry_set_report_date_help">Set once to apply to every result in this report.</string>
     <string name="entry_confirm_all_ready">Confirm all ready (%1$d)</string>
+    <string name="entry_confirm_selected">Confirm selected (%1$d)</string>
+    <string name="entry_reject_selected">Reject (%1$d)</string>
+    <string name="entry_batch_rejected">%1$d results moved to rejected. You can restore them below.</string>
+    <string name="entry_select_all">Select all</string>
+    <string name="entry_clear_selection">Clear</string>
+    <string name="entry_change_report_date">Change date for all</string>
     <string name="care_scan_medication_title">Auto-fill from prescription or photo</string>
     <string name="care_scan_medication_body">Import a PDF prescription or snap a photo of the box to fill name, dosage, schedule, and supply.</string>
     <string name="care_scan_pdf">PDF / File</string>

@@ -118,6 +118,69 @@ class ReportHeaderAndBatchReviewTest {
         assertEquals("1.020", dataAfter.ocrCandidates.first { it.status == ConfirmationStatus.UNREVIEWED }.rawToken)
     }
 
+    @Test
+    fun batchSelectConfirmRejectUpdateDateAndConfirmAllAcrossReports() = runTest {
+        val repository = InMemoryVezunaRepository()
+        val controller = AppController(
+            repository,
+            InstalledModelManager(ModelCatalog.unconfigured(), EmptyModels, EmptyLlm),
+            LocalHealthChat(repository, EmptyLlm),
+            clock = { now },
+            timeZone = { TimeZone.UTC },
+        )
+        controller.initialize()
+        controller.skipOnboarding()
+
+        val source1 = PickedSource(
+            fileName = "lab1.pdf",
+            mediaType = "application/pdf",
+            bytes = byteArrayOf(1, 2, 3),
+            laboratoryName = "Dasa",
+            candidates = listOf(
+                ExtractedCandidate("GLU", "Glucose", "92", "mg/dL", collectedAt = null),
+                ExtractedCandidate("CHOL", "Total Cholesterol", "185", "mg/dL", collectedAt = null),
+                ExtractedCandidate("TSH", "TSH", "2.1", "mIU/L", collectedAt = null),
+            ),
+        )
+        val source2 = PickedSource(
+            fileName = "lab2.pdf",
+            mediaType = "application/pdf",
+            bytes = byteArrayOf(4, 5, 6),
+            laboratoryName = "Fleury",
+            candidates = listOf(
+                ExtractedCandidate("HGB", "Hemoglobin", "14.5", "g/dL", collectedAt = Instant.parse("2026-10-25T12:00:00Z")),
+            ),
+        )
+        controller.importSource(source1)
+        controller.importSource(source2)
+
+        val d0 = controller.state.value.data!!
+        val doc1Id = d0.documents.first { it.displayName == "lab1.pdf" }.documentId
+        val batchDate = Instant.parse("2026-10-20T12:00:00Z")
+        controller.updateReportCollectionDate(doc1Id, batchDate)
+
+        val d1 = controller.state.value.data!!
+        val doc1Cands = d1.ocrCandidates.filter { it.sourceDocumentId == doc1Id }
+        assertTrue(doc1Cands.all { it.collectedAtKnown && it.collectedAt == batchDate })
+
+        // Confirm only the first selected candidate of doc1.
+        val firstOutcome = controller.confirmCandidates(doc1Id, setOf(doc1Cands[0].candidateId), emptyMap())
+        assertEquals(1, firstOutcome.confirmed)
+
+        // Reject the second candidate of doc1 in batch.
+        val rejected = controller.rejectCandidates(doc1Id, setOf(doc1Cands[1].candidateId))
+        assertEquals(1, rejected)
+
+        // Confirm all remaining ready candidates across ALL reports (1 from doc1 + 1 from doc2).
+        val allOutcome = controller.confirmAllReadyCandidates(emptyMap())
+        assertEquals(2, allOutcome.confirmed)
+
+        val dFinal = controller.state.value.data!!
+        assertEquals(3, dFinal.observations.size)
+        assertEquals(0, dFinal.ocrCandidates.count { it.status == ConfirmationStatus.UNREVIEWED })
+        assertEquals(1, dFinal.ocrCandidates.count { it.status == ConfirmationStatus.REJECTED })
+    }
+
     private object EmptyModels : ModelFileStore {
         override suspend fun installed(): List<InstalledModel> = emptyList()
         override suspend fun install(model: InstalledModel, sourcePath: String) = Unit
