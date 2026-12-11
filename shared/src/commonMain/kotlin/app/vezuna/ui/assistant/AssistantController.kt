@@ -1,6 +1,8 @@
 package app.vezuna.ui.assistant
 
 import app.vezuna.data.VezunaRepository
+import app.vezuna.diagnostics.DiagnosticCategory
+import app.vezuna.diagnostics.DiagnosticLog
 import app.vezuna.llm.AiScreenContext
 import app.vezuna.llm.LocalHealthChat
 import app.vezuna.localization.L10nKey
@@ -61,6 +63,7 @@ internal class AssistantController(
             // Stop can arrive after the exchange was saved. Reload below before deciding whether to clear the draft.
             cancellation = cancelled
         } catch (error: Throwable) {
+            DiagnosticLog.recordException(DiagnosticCategory.CLOUD_AI, "ask_failed", error)
             if (ownsRequest()) core.mutableState.value = core.mutableState.value.copy(error = error.toUserText())
         } finally {
             try {

@@ -249,6 +249,14 @@ object IosRuntime {
         openNotificationSettings = { nativeActionHandler?.perform("NOTIFICATION_SETTINGS") },
     )
 
+    internal val healthPlatform = app.vezuna.ui.HealthPlatformState()
+
+    internal var modelDownloadCoordinator: app.vezuna.llm.ModelDownloadCoordinator? = null
+
+    fun markHealthOnboardingCompleted() {
+        healthPlatform.markOnboardingCompleted()
+    }
+
     /** Called by the notification coordinator with the system authorization. */
     fun setNotificationAuthorization(allowed: Boolean, denied: Boolean) {
         reminderState.setNotificationAccess(
@@ -351,6 +359,12 @@ object IosRuntime {
             controller = AppController(repository, manager, LocalHealthChat(repository, llm, cloudConfig = cloudStore, cloudLlm = cloudLlm), backup = BackupService(vault), sourceStore = VaultSourceFileStore(vault),
                 warn = { message, error -> println("Vezuna: $message (${error::class.simpleName})") },
                 cloudAi = cloudStore)
+            modelDownloadCoordinator = app.vezuna.llm.ModelDownloadCoordinator(
+                backgroundScope = scope,
+                modelManager = manager,
+                installModel = controller::installModel,
+                onComplete = { controller.announce(app.vezuna.localization.message(app.vezuna.localization.L10nKey.MODEL_READY)) },
+            )
             initialized = true
             controller.initialize()
             // Edits and deletes made in Compose reload the controller after the repository commit; notify native
@@ -717,19 +731,18 @@ object IosRuntime {
         embeddedText: List<Boolean>,
         ocrConfidence: Float?,
     ): PickedSource {
-        val candidates = pageTexts.flatMap { app.vezuna.importer.parseExtractedCandidates(it, ocrConfidence) }
-            .distinctBy { listOf(it.testCode, it.displayName, it.rawValue, it.rawUnit, it.referenceRange, it.collectedAt) }
-        val header = app.vezuna.importer.parseReportHeader(pageTexts.joinToString("\n\n"))
+        val parsed = app.vezuna.importer.parseReportPages(pageTexts, ocrConfidence)
+        val fullText = pageTexts.joinToString("\n\n").trim()
         if (initialized) {
             controller.importSession.publish(
                 app.vezuna.ui.entry.ExtractionDetails(
                     fileName,
                     pageTexts.mapIndexed { index, text -> app.vezuna.ui.entry.ExtractedPage(index + 1, embeddedText.getOrElse(index) { false }, text) },
-                    candidates.size,
+                    parsed.candidates.size,
                 ),
             )
         }
-        return PickedSource(fileName, mediaType, pages.first(), candidates, header.laboratoryName, header.orderedAt, pages.drop(1))
+        return PickedSource(fileName, mediaType, pages.first(), parsed.candidates, parsed.header.laboratoryName, parsed.header.orderedAt, pages.drop(1), extractedText = fullText)
     }
     /** A file for the document vault: no text, no candidates, no report details. */
     fun storedSource(fileName: String, mediaType: String, pages: List<ByteArray>): PickedSource =
@@ -776,6 +789,27 @@ fun makeComposeViewController(route: String?): UIViewController = ComposeUIViewC
     val picker = IosRuntime.sourcePicker
     val loader = IosRuntime.modelPackLoader
     val backupPicker = IosRuntime.backupFiles
+    val downloadCoordinator = IosRuntime.modelDownloadCoordinator
+    val downloadingModelId = downloadCoordinator?.activeModelId?.collectAsState()?.value
+    val packLoader: (suspend (ModelPack) -> ModelPackSource?)? = if (loader == null) null else {
+        { pack ->
+            if (IosRuntime.licenseProvider?.isPremiumActive() != true) {
+                null
+            } else {
+                suspendCancellableCoroutine { continuation ->
+                    loader.loadModelPack(pack) { path, _ ->
+                        if (path == null) {
+                            if (continuation.isActive) continuation.resume(null)
+                        } else if (continuation.isActive) {
+                            continuation.resume(ModelPackSource(path) { loader.releaseModelPack() })
+                        } else {
+                            loader.releaseModelPack()
+                        }
+                    }
+                }
+            }
+        }
+    }
     AppLockHost(IosRuntime.appLock) {
     VezunaApp(
         backupFiles = backupPicker?.let(::composeBackupFiles),
@@ -801,29 +835,15 @@ fun makeComposeViewController(route: String?): UIViewController = ComposeUIViewC
                 }
             }
         },
-        modelPackLoader = if (loader == null) null else {
-            { pack ->
-                if (IosRuntime.licenseProvider?.isPremiumActive() != true) {
-                    null
-                } else {
-                    suspendCancellableCoroutine { continuation ->
-                        loader.loadModelPack(pack) { path, _ ->
-                            if (path == null) {
-                                if (continuation.isActive) continuation.resume(null)
-                            } else if (continuation.isActive) {
-                                continuation.resume(ModelPackSource(path) { loader.releaseModelPack() })
-                            } else {
-                                loader.releaseModelPack()
-                            }
-                        }
-                    }
-                }
-            }
-        },
+        modelPackLoader = packLoader,
         animationsEnabled = !rememberReduceMotion(),
         reminders = IosRuntime.reminderState,
+        healthPlatform = IosRuntime.healthPlatform,
         nativeActions = NativeActions(iosNativeActions, performHealth = { IosRuntime.nativeActionHandler?.performHealth(it) }) { IosRuntime.nativeActionHandler?.perform(it.name) },
         startRoute = route?.let(::routeFromName),
+        downloadingModelId = downloadingModelId,
+        startModelDownload = if (downloadCoordinator != null && packLoader != null) ({ pack -> downloadCoordinator.start(pack, packLoader) }) else null,
+        cancelModelDownload = downloadCoordinator?.let { coord -> { coord.cancel() } },
     )
     }
 }
@@ -899,6 +919,21 @@ private fun installMorePlatformIos() {
         if (url == null) onResult(false) else platform.UIKit.UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any?>()) { ok -> onResult(ok) }
     }
     app.vezuna.ui.more.MorePlatform.openLanguageSettings = { open(platform.UIKit.UIApplicationOpenSettingsURLString) }
+    app.vezuna.ui.more.MorePlatform.shareText = { text, _ ->
+        platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) {
+            val scenes = platform.UIKit.UIApplication.sharedApplication.connectedScenes
+            val root = scenes.firstNotNullOfOrNull { scene ->
+                (scene as? platform.UIKit.UIWindowScene)?.windows?.firstNotNullOfOrNull { w ->
+                    (w as? platform.UIKit.UIWindow)?.takeIf { it.isKeyWindow() }?.rootViewController
+                }
+            }
+            val top = generateSequence(root) { it.presentedViewController }.lastOrNull()
+            if (top != null) {
+                val sheet = platform.UIKit.UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
+                top.presentViewController(sheet, animated = true, completion = null)
+            }
+        }
+    }
 }
 
 /** Reduce Motion, followed live through its change notification. */

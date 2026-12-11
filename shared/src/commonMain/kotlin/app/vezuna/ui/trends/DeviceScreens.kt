@@ -75,6 +75,23 @@ internal fun VitalSeriesKind.copy(): VitalCopy = when (this) {
     VitalSeriesKind.BODY_FAT_PERCENT -> VitalCopy(L10nKey.VITAL_BODY_FAT, L10nKey.VITAL_UNIT_PERCENT, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
     VitalSeriesKind.HRV_RMSSD_MS -> VitalCopy(L10nKey.VITAL_HRV, L10nKey.VITAL_UNIT_MS, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
     VitalSeriesKind.TOTAL_CALORIES -> VitalCopy(L10nKey.VITAL_TOTAL_CALORIES, L10nKey.VITAL_UNIT_KCAL, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.EXERCISE_MINUTES -> VitalCopy(L10nKey.VITAL_EXERCISE_MINUTES, L10nKey.VITAL_UNIT_MIN, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.VO2_MAX -> VitalCopy(L10nKey.VITAL_VO2_MAX, L10nKey.VITAL_UNIT_VO2, L10nKey.TR_PER_READING_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.FLOORS_CLIMBED -> VitalCopy(L10nKey.VITAL_FLOORS_CLIMBED, L10nKey.VITAL_UNIT_FLOORS, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.ELEVATION_GAINED_M -> VitalCopy(L10nKey.VITAL_ELEVATION_GAINED, L10nKey.VITAL_UNIT_METERS, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.HYDRATION_LITERS -> VitalCopy(L10nKey.VITAL_HYDRATION, L10nKey.VITAL_UNIT_LITERS, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.DIETARY_CALORIES -> VitalCopy(L10nKey.VITAL_DIETARY_CALORIES, L10nKey.VITAL_UNIT_KCAL, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.CARE, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.BASAL_METABOLIC_RATE -> VitalCopy(L10nKey.VITAL_BMR, L10nKey.VITAL_UNIT_KCAL_DAY, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.LEAN_BODY_MASS_KG -> VitalCopy(L10nKey.VITAL_LEAN_BODY_MASS, L10nKey.VITAL_UNIT_KG, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.BONE_MASS_KG -> VitalCopy(L10nKey.VITAL_BONE_MASS, L10nKey.VITAL_UNIT_KG, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.BODY_WATER_MASS_KG -> VitalCopy(L10nKey.VITAL_BODY_WATER, L10nKey.VITAL_UNIT_KG, L10nKey.TR_PER_READING_GRANULARITY, Category.TRENDS, Res.drawable.ic_weight, Res.drawable.ill_weight_scale)
+    VitalSeriesKind.BASAL_BODY_TEMPERATURE -> VitalCopy(L10nKey.VITAL_BASAL_TEMP, L10nKey.VITAL_UNIT_CELSIUS, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.SKIN_TEMPERATURE_DELTA -> VitalCopy(L10nKey.VITAL_SKIN_TEMP_DELTA, L10nKey.VITAL_UNIT_CELSIUS, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.MINDFULNESS_MINUTES -> VitalCopy(L10nKey.VITAL_MINDFULNESS, L10nKey.VITAL_UNIT_MIN, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
+    VitalSeriesKind.SPEED_KMH -> VitalCopy(L10nKey.VITAL_SPEED, L10nKey.VITAL_UNIT_KMH, L10nKey.TR_PER_READING_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.POWER_WATTS -> VitalCopy(L10nKey.VITAL_POWER, L10nKey.VITAL_UNIT_WATTS, L10nKey.TR_PER_READING_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.WHEELCHAIR_PUSHES -> VitalCopy(L10nKey.VITAL_WHEELCHAIR_PUSHES, L10nKey.VITAL_UNIT_PUSHES, L10nKey.TR_DAILY_TOTAL_GRANULARITY, Category.ACTIVITY, Res.drawable.ic_steps, Res.drawable.ill_activity_shoe)
+    VitalSeriesKind.MENSTRUATION_FLOW -> VitalCopy(L10nKey.VITAL_MENSTRUATION_FLOW, L10nKey.VITAL_UNIT_LEVEL, L10nKey.TR_PER_READING_GRANULARITY, Category.CARE, Res.drawable.ic_heart, Res.drawable.ill_heart_rate)
 }
 
 private fun vitalSeries(kind: VitalSeriesKind, data: ProfileData, range: HistoryRange, today: LocalDate): HistorySeries =

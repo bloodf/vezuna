@@ -27,10 +27,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import app.vezuna.diagnostics.DiagnosticLog
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -43,8 +51,10 @@ import app.vezuna.ui.VezunaTokens
 import app.vezuna.ui.components.FocusedTaskScaffold
 import app.vezuna.ui.components.GroupedRows
 import app.vezuna.ui.components.ListRow
+import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
+import app.vezuna.ui.components.VezunaSheet
 import app.vezuna.ui.nav.NativeAction
 import app.vezuna.ui.nav.RouteContext
 import org.jetbrains.compose.resources.DrawableResource
@@ -66,6 +76,7 @@ import vezuna.shared.generated.resources.ic_motion
 import vezuna.shared.generated.resources.ic_share
 import vezuna.shared.generated.resources.ic_storage
 import vezuna.shared.generated.resources.ic_text_size
+import vezuna.shared.generated.resources.ic_trash
 import vezuna.shared.generated.resources.ic_trends
 import vezuna.shared.generated.resources.ic_upload
 import vezuna.shared.generated.resources.ic_users
@@ -206,16 +217,67 @@ fun NoticesScreen(ctx: RouteContext) =
 
 @Composable
 fun HelpScreen(ctx: RouteContext) = PushedPage(ctx, vitaText(L10nKey.MORE_HELP)) {
+    val diagnosticEntries by DiagnosticLog.entries.collectAsState()
+    var diagnosticsOpen by remember { mutableStateOf(false) }
+
     GroupedRows {
         ListRow(vitaText(L10nKey.HELP_IMPORT), onClick = { ctx.navigate(AppScreen.ImportSource) }, supporting = vitaText(L10nKey.HELP_IMPORT_SUB), leadingIcon = Res.drawable.ic_upload, category = Category.RECORDS)
         ListRow(vitaText(L10nKey.HELP_BACKUP), onClick = { ctx.navigate(AppScreen.Backups) }, supporting = vitaText(L10nKey.HELP_BACKUP_SUB), leadingIcon = Res.drawable.ic_storage, category = Category.CARE)
         ListRow(vitaText(L10nKey.HELP_EXPORT), onClick = { ctx.navigate(AppScreen.ExportHub) }, supporting = vitaText(L10nKey.HELP_EXPORT_SUB), leadingIcon = Res.drawable.ic_share, category = Category.TRENDS)
     }
     GroupedRows {
+        ListRow(
+            title = vitaText(L10nKey.HELP_DIAGNOSTICS),
+            onClick = { diagnosticsOpen = true },
+            supporting = vitaText(L10nKey.HELP_DIAGNOSTICS_SUB, diagnosticEntries.size),
+            leadingIcon = Res.drawable.ic_info,
+            category = Category.TRENDS,
+        )
         LinkRow(vitaText(L10nKey.HELP_REPORT), Res.drawable.ic_error, Category.ACTIVITY, VezunaLinks.NEW_ISSUE, vitaText(L10nKey.HELP_REPORT_SUB))
         LinkRow(vitaText(L10nKey.HELP_CONTRIBUTE), Res.drawable.ic_code, Category.RECORDS, VezunaLinks.REPOSITORY, vitaText(L10nKey.HELP_CONTRIBUTE_SUB))
     }
     Body(vitaText(L10nKey.HELP_NO_ACCOUNT))
+
+    if (diagnosticsOpen) {
+        val platformName = if (MorePlatform.phoneIsIos) "iOS" else "Android"
+        val report = remember(diagnosticEntries, MorePlatform.versionName, MorePlatform.buildNumber, platformName) {
+            DiagnosticLog.formatReport(MorePlatform.versionName, MorePlatform.buildNumber, platformName)
+        }
+        val subject = vitaText(L10nKey.HELP_DIAGNOSTICS)
+        VezunaSheet(title = subject, onDismiss = { diagnosticsOpen = false }) {
+            Text(
+                vitaText(L10nKey.HELP_DIAGNOSTICS_PRIVACY),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(VezunaTokens.ControlRadius),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            ) {
+                Text(
+                    text = if (diagnosticEntries.isEmpty()) vitaText(L10nKey.HELP_DIAGNOSTICS_EMPTY) else report,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(VezunaTokens.SpaceMd),
+                )
+            }
+            PrimaryButton(
+                text = vitaText(L10nKey.HELP_DIAGNOSTICS_SHARE),
+                onClick = { MorePlatform.shareText?.invoke(report, subject) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = MorePlatform.shareText != null,
+                icon = Res.drawable.ic_share,
+            )
+            SecondaryButton(
+                text = vitaText(L10nKey.HELP_DIAGNOSTICS_CLEAR),
+                onClick = { DiagnosticLog.clear() },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = diagnosticEntries.isNotEmpty(),
+                icon = Res.drawable.ic_trash,
+            )
+        }
+    }
 }
 
 @Composable

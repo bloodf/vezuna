@@ -78,6 +78,53 @@ internal class DocumentVaultController(
         withContext(NonCancellable) { store(source) }
     }
 
+    /** Stores a picked prescription PDF/photo in the encrypted vault without navigating away. */
+    suspend fun storePickedDocument(
+        source: PickedSource,
+        tags: List<String> = emptyList(),
+        expectedProfileId: String? = null,
+    ) = core.operation {
+        val data = core.requireData()
+        val profileId = data.profile.profileId
+        if (expectedProfileId != null && profileId != expectedProfileId) failMessage(L10nKey.ENTRY_PROFILE_CHANGED)
+        val files = core.sourceStore
+        if (files == null || source.fileName.isBlank() || source.bytes.isEmpty()) failMessage(L10nKey.DOCUMENTS_UNREADABLE)
+        if (!fileOpens(source.mediaType, listOf(source.bytes) + source.additionalPages)) failMessage(L10nKey.DOCUMENTS_UNREADABLE)
+        val hash = sourceIdentity(source)
+        val existing = data.vaultDocuments.firstOrNull { it.source.sha256 == hash }
+        val cleanTags = DocumentTags.clean(tags)
+        if (existing == null) {
+            val documentId = randomId()
+            saveFiles(files, profileId, documentId, source) { keys ->
+                val name = DocumentTags.cleanName(source.fileName)
+                repository.addVaultDocument(
+                    VaultDocument(
+                        SourceDocument(profileId, documentId, name, source.mediaType, hash, currentInstant(), keys.first(), keys.drop(1)),
+                        tags = cleanTags,
+                    ),
+                )
+            }
+            core.reloadCurrentProfile()
+        } else {
+            val mergedTags = DocumentTags.clean(existing.tags + cleanTags)
+            val refill = !fileIsIntact(files, existing.source)
+            if (refill) {
+                saveFiles(files, profileId, existing.source.documentId, source, data.vaultKeys()) { keys ->
+                    repository.updateVaultDocument(
+                        existing.copy(
+                            source = existing.source.copy(vaultKey = keys.first(), pageVaultKeys = keys.drop(1)),
+                            tags = mergedTags,
+                        ),
+                    )
+                }
+                core.reloadCurrentProfile()
+            } else if (mergedTags != existing.tags) {
+                repository.updateVaultDocument(existing.copy(tags = mergedTags))
+                core.reloadCurrentProfile()
+            }
+        }
+    }
+
     private suspend fun store(source: PickedSource) = core.operation {
         val data = core.requireData()
         val profileId = data.profile.profileId

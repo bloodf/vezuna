@@ -3,6 +3,7 @@ import VezunaShared
 
 struct HealthImportView: View {
     let importer: HealthKitImporter?
+    var onAuthorized: (() -> Void)? = nil
     @State private var busy = false
     @State private var result: HealthSampleBatch?
     @State private var errorMessage: String?
@@ -73,6 +74,7 @@ struct HealthImportView: View {
             try await importer.authorizeReadOnly()
             let batch = try await importer.importRecent()
             result = batch
+            onAuthorized?()
             let total = batch.heartRate + batch.steps + batch.weight + batch.otherMetrics
             AccessibilityNotification.Announcement(
                 total == 0 ? L10n.text(.health_no_readings) : L10n.text(.latest_batch)

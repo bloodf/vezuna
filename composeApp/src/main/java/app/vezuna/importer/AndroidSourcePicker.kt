@@ -244,18 +244,17 @@ class AndroidSourcePicker(
 
     /** Builds the source and publishes how each page was read (optional details in review). */
     private fun source(name: String, type: String, first: ByteArray, pages: List<OcrPageText>, more: List<ByteArray>): PickedSource {
-        val text = pages.joinToString("\n\n") { it.text }.trim()
-        val header = parseReportHeader(text)
-        val candidates = pages.flatMap { parseExtractedCandidates(it.text) }
-            .distinctBy { listOf(it.testCode, it.rawValue, it.rawUnit, it.collectedAt) }
+        val pageTexts = pages.map { it.text }
+        val text = pageTexts.joinToString("\n\n").trim()
+        val parsed = parseReportPages(pageTexts)
         session?.publish(
             ExtractionDetails(
                 name,
                 pages.map { ExtractedPage(it.pageNumber, it.source == OcrPageText.Source.EMBEDDED_PDF_TEXT, it.text) },
-                candidates.size,
+                parsed.candidates.size,
             ),
         )
-        return PickedSource(name, type, first, candidates, header.laboratoryName, header.orderedAt, more)
+        return PickedSource(name, type, first, parsed.candidates, parsed.header.laboratoryName, parsed.header.orderedAt, more, extractedText = text)
     }
 
     private suspend fun readBytes(uri: Uri, name: String): ByteArray = activity.contentResolver.openInputStream(uri)?.use { input ->

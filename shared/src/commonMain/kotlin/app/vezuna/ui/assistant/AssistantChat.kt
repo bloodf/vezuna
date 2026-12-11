@@ -38,6 +38,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -92,6 +93,7 @@ import app.vezuna.ui.components.ListRow
 import app.vezuna.ui.components.PulsingDots
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
+import app.vezuna.ui.components.TertiaryButton
 import app.vezuna.ui.components.VezunaSheet
 import app.vezuna.ui.components.contentBottomInset
 import app.vezuna.ui.components.returnFocusAfter
@@ -219,6 +221,47 @@ internal fun AssistantChat(ctx: RouteContext) {
             onOpenContext = { contextSheetOpen = true },
             onClearChat = { confirmClear = true },
         )
+
+        val bgStatus = ctx.modelDownloadStatus
+        val bgDownloading = ctx.downloadingModelId != null || bgStatus !is app.vezuna.llm.ModelDownloadStatus.Idle
+        if (bgDownloading) {
+            val pct = (bgStatus as? app.vezuna.llm.ModelDownloadStatus.Downloading)?.progressPercent
+            val label = when (bgStatus) {
+                is app.vezuna.llm.ModelDownloadStatus.Downloading -> vitaText(L10nKey.MODEL_DOWNLOADING_PERCENT, bgStatus.progressPercent)
+                is app.vezuna.llm.ModelDownloadStatus.WaitingForWifi -> vitaText(L10nKey.MODEL_WAITING_WIFI)
+                is app.vezuna.llm.ModelDownloadStatus.Checking -> vitaText(L10nKey.MODEL_INSTALLING)
+                app.vezuna.llm.ModelDownloadStatus.Idle -> vitaText(L10nKey.MODEL_VERIFYING)
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = VezunaTokens.Gutter, vertical = VezunaTokens.SpaceXs),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        ctx.cancelModelDownload?.let { cancel ->
+                            TertiaryButton(vitaText(L10nKey.CANCEL), cancel)
+                        }
+                    }
+                    if (pct != null) {
+                        LinearProgressIndicator(
+                            progress = { (pct / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)),
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)))
+                    }
+                }
+            }
+        }
 
         if (data == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {

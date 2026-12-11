@@ -147,6 +147,12 @@ private fun PendingGroup(ctx: RouteContext, group: ReviewGroup, chosenDates: Map
     val name = group.report?.let { reportDisplayName(it, data, "") }?.ifBlank { null } ?: group.document?.displayName.orEmpty()
     val dates = group.pending.map { chosenDates[it.candidateId] ?: it.collectedAt.takeIf { _ -> it.collectedAtKnown } }
     val sharedDate = dates.firstOrNull()?.takeIf { first -> dates.all { it == first } }
+    val missingDateCount = dates.count { it == null }
+    val readyCandidates = group.pending.filter { candidate ->
+        !candidate.needsNumberChoice && (chosenDates[candidate.candidateId] != null || candidate.collectedAtKnown)
+    }
+    val sourceDocumentId = group.document?.documentId ?: group.pending.firstOrNull()?.sourceDocumentId
+    var confirmingAll by remember(sourceDocumentId) { mutableStateOf(false) }
     val pages = group.document?.let { 1 + it.pageVaultKeys.size } ?: 1
     val supporting = listOfNotNull(
         sharedDate?.let { vitaText(L10nKey.ENTRY_COLLECTION_DATE_VALUE, formatUiDate(it)) },
@@ -155,13 +161,48 @@ private fun PendingGroup(ctx: RouteContext, group: ReviewGroup, chosenDates: Map
     ).joinToString("\n").ifBlank { null }
     GroupedRows {
         ListRow(name, supporting = supporting, leadingIcon = Res.drawable.ic_file_text, category = Category.RECORDS)
+        if (missingDateCount > 0) {
+            Column(Modifier.fillMaxWidth().padding(VezunaTokens.SpaceMd), verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs)) {
+                CollectionDateField(
+                    date = sharedDate,
+                    onDate = { picked, _ ->
+                        if (picked != null) {
+                            ctx.controller.importSession.chooseDate(group.pending.map { it.candidateId }, picked)
+                        }
+                    },
+                    label = vitaText(L10nKey.ENTRY_SET_REPORT_DATE),
+                    help = vitaText(L10nKey.ENTRY_SET_REPORT_DATE_HELP),
+                )
+            }
+        }
         group.pending.forEach { candidate ->
             CandidateRow(candidate, hasDate = chosenDates[candidate.candidateId] != null || candidate.collectedAtKnown) {
                 ctx.navigate(AppScreen.CandidateReview(candidate.candidateId))
             }
         }
     }
-    PrimaryButton(vitaText(L10nKey.ENTRY_REVIEW_VALUES), { ctx.navigate(AppScreen.CandidateReview(group.pending.first().candidateId)) }, Modifier.fillMaxWidth())
+    if (readyCandidates.isNotEmpty() && sourceDocumentId != null) {
+        PrimaryButton(
+            vitaText(L10nKey.ENTRY_CONFIRM_ALL_READY, readyCandidates.size),
+            {
+                confirmingAll = true
+                ctx.scope.launch {
+                    try {
+                        val outcome = ctx.controller.confirmReadyCandidates(sourceDocumentId, chosenDates)
+                        ctx.controller.importSession.confirmedMany(outcome.confirmed)
+                    } finally {
+                        confirmingAll = false
+                    }
+                }
+            },
+            Modifier.fillMaxWidth(),
+            loading = confirmingAll,
+            enabled = !confirmingAll && !ctx.state.loading,
+        )
+        SecondaryButton(vitaText(L10nKey.ENTRY_REVIEW_VALUES), { ctx.navigate(AppScreen.CandidateReview(group.pending.first().candidateId)) }, Modifier.fillMaxWidth(), enabled = !confirmingAll)
+    } else {
+        PrimaryButton(vitaText(L10nKey.ENTRY_REVIEW_VALUES), { ctx.navigate(AppScreen.CandidateReview(group.pending.first().candidateId)) }, Modifier.fillMaxWidth())
+    }
     group.report?.let { report -> TertiaryButton(vitaText(L10nKey.ENTRY_EDIT_REPORT_DETAILS), { onEditReport(report) }, Modifier.fillMaxWidth()) }
 }
 

@@ -22,6 +22,7 @@ import app.vezuna.ui.AppController
 import app.vezuna.ui.AppScreen
 import app.vezuna.ui.AppUiState
 import app.vezuna.ui.BackupFileAccess
+import app.vezuna.ui.HealthPlatformState
 import app.vezuna.ui.PickedSource
 import app.vezuna.ui.ReminderPlatformState
 import app.vezuna.ui.components.FocusedTaskScaffold
@@ -82,8 +83,12 @@ class RouteContext(
     val modelPackLoader: (suspend (ModelPack) -> ModelPackSource?)?,
     val backupFiles: BackupFileAccess?,
     val reminders: ReminderPlatformState?,
+    val healthPlatform: HealthPlatformState? = null,
     val nativeActions: NativeActions,
     val modelDownloadStatus: ModelDownloadStatus = ModelDownloadStatus.Idle,
+    val downloadingModelId: String? = null,
+    val startModelDownload: ((ModelPack) -> Unit)? = null,
+    val cancelModelDownload: (() -> Unit)? = null,
     val openAiChat: (AiScreenContext?) -> Unit = {},
     val activeAiContext: AiScreenContext? = null,
     val onClearAiContext: () -> Unit = {},

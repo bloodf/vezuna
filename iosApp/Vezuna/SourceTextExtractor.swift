@@ -13,7 +13,7 @@ struct ExtractedSourceText {
 
 enum SourceTextExtractor {
     /// Most PDF pages read in one import (mirrors the shared `MAX_PDF_PAGES`).
-    static let maxPDFPages = 30
+    static let maxPDFPages = 100
 
     /// `progress` gets (page, pageCount), 1-based, as each page starts. Cancelling the task stops between pages.
     static func extract(data: Data, mediaType: String, progress: @escaping (Int, Int) -> Void = { _, _ in }) async throws -> ExtractedSourceText {

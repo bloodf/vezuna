@@ -32,6 +32,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewmodel.initializer
+import app.vezuna.diagnostics.DiagnosticCategory
+import app.vezuna.diagnostics.DiagnosticLog
 import app.vezuna.export.AndroidBackupFiles
 import app.vezuna.export.AndroidExportCoordinator
 import app.vezuna.export.NativeExport
@@ -59,12 +61,17 @@ import app.vezuna.ui.BackupRecovery
 import app.vezuna.notifications.ReminderPreferences
 import app.vezuna.ui.NotificationAccess
 import androidx.core.app.NotificationManagerCompat
+import app.vezuna.ui.HealthPlatformState
 import app.vezuna.ui.PreviousGenerationNotice
 import app.vezuna.ui.ReminderPlatformState
 import app.vezuna.ui.VaultGate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 class AndroidMainActivity : FragmentActivity() {
     private val app: VezunaApplication get() = application as VezunaApplication
@@ -117,6 +124,8 @@ class AndroidMainActivity : FragmentActivity() {
 
     private val mutableMessage = MutableStateFlow<NativeText?>(null)
     private val mutableBusy = MutableStateFlow(false)
+    private val healthPlatform = HealthPlatformState()
+    private var healthPermissionInFlight = false
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         reminderPreferences.notificationPermissionRequested = true
@@ -164,11 +173,18 @@ class AndroidMainActivity : FragmentActivity() {
         installExportPlatform()
         pendingHealthRequest = PendingHealthPermissionRequest()
         healthPermissions = HealthConnectPermissionFlow(this) { granted ->
+            healthPermissionInFlight = false
             mutableBusy.value = false
+            if (granted) {
+                healthPlatform.markOnboardingCompleted()
+                refreshHealthPermissionState()
+            }
             if (!pendingHealthRequest.consume(granted, ::synchronizeHealthConnect)) {
                 mutableMessage.value = nativeMessage(NativeKey.HEALTH_CONNECT_PERMISSION_DENIED)
             }
         }
+        refreshNotificationAccess()
+        refreshHealthPermissionState()
         val messageFlow = mutableMessage.asStateFlow()
         val busyFlow = mutableBusy.asStateFlow()
         setContent {
@@ -180,6 +196,7 @@ class AndroidMainActivity : FragmentActivity() {
                     scope = session.viewModelScope,
                     sourcePicker = sourcePicker,
                     modelLoader = modelLoader,
+                    modelDownloadCoordinator = session.modelDownloadCoordinator,
                     messageFlow = messageFlow,
                     busyFlow = busyFlow,
                     onHealthConnect = ::openHealthConnect,
@@ -187,6 +204,7 @@ class AndroidMainActivity : FragmentActivity() {
                     onReminders = ::requestReminders,
                     backupFiles = backupFiles.access,
                     reminders = reminders,
+                    healthPlatform = healthPlatform,
                     onDismissMessage = { mutableMessage.value = null },
                     startRoute = debugStartRoute,
                 )
@@ -211,13 +229,28 @@ class AndroidMainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        healthPermissionInFlight = false
         AndroidChatGptOAuthLauncher.onAppResumed()
         val wasDenied = reminders.exactAlarmsDenied.value
         val denied = !app.notifications.canScheduleExactAlarms()
         reminders.setExactAlarmsDenied(denied)
         refreshNotificationAccess()
+        refreshHealthPermissionState()
         // Returning from the system screen with the permission now granted: re-arm alarms as exact.
         if (wasDenied && !denied) lifecycleScope.launch { app.notifications.rescheduleAll(app.repository) }
+    }
+
+    private fun refreshHealthPermissionState() {
+        if (app.healthConnect.sdkStatus() != HealthConnectClient.SDK_AVAILABLE) {
+            healthPlatform.setPermissionsGranted(false)
+            return
+        }
+        lifecycleScope.launch {
+            val grantedAll = withContext(Dispatchers.IO) {
+                runCatching { app.healthConnect.hasAllRequestedPermissions() }.getOrDefault(false)
+            }
+            healthPlatform.setPermissionsGranted(grantedAll)
+        }
     }
 
     override fun onPause() {
@@ -287,20 +320,21 @@ class AndroidMainActivity : FragmentActivity() {
     }
 
     private fun openHealthConnect(expected: app.vezuna.data.VitalsSyncContext?) {
-        if (mutableBusy.value) return
+        if (mutableBusy.value || healthPermissionInFlight) return
         when (app.healthConnect.sdkStatus()) {
             HealthConnectClient.SDK_AVAILABLE -> {
-                mutableBusy.value = true
+                healthPermissionInFlight = true
                 lifecycleScope.launch {
                     try {
                         val captured = expected ?: app.repository.captureVitalsSync()
-                        val requested = app.healthConnect.requestedPermissions()
-                        val missing = app.healthConnect.missingPermissions()
+                        val requested = withContext(Dispatchers.IO) { app.healthConnect.requestedPermissions() }
+                        val missing = withContext(Dispatchers.IO) { app.healthConnect.missingPermissions() }
+                        val hasAny = withContext(Dispatchers.IO) { app.healthConnect.hasPermissions() }
                         val prefs = getSharedPreferences("vezuna_health_prefs", MODE_PRIVATE)
                         val permHash = requested.sorted().joinToString("|").hashCode()
                         val alreadyAskedExpanded = prefs.getInt("hc_asked_perms_hash", 0) == permHash
                         when {
-                            !app.healthConnect.hasPermissions() -> {
+                            !hasAny -> {
                                 prefs.edit().putInt("hc_asked_perms_hash", permHash).apply()
                                 pendingHealthRequest.store(captured)
                                 healthPermissions.request(requested)
@@ -312,13 +346,17 @@ class AndroidMainActivity : FragmentActivity() {
                                 healthPermissions.request(missing)
                             }
                             else -> {
-                                mutableBusy.value = false
+                                healthPermissionInFlight = false
+                                healthPlatform.setPermissionsGranted(missing.isEmpty())
+                                healthPlatform.markOnboardingCompleted()
                                 synchronizeHealthConnect(captured)
                             }
                         }
                     } catch (error: Throwable) {
                         pendingHealthRequest.consume(false) {}
+                        healthPermissionInFlight = false
                         mutableBusy.value = false
+                        DiagnosticLog.recordException(DiagnosticCategory.HEALTH_SYNC, "health_connect_open_failed", error)
                         mutableMessage.value = error.toNativeText(NativeKey.HEALTH_CONNECT_IMPORT_FAILED)
                     }
                 }
@@ -346,12 +384,18 @@ class AndroidMainActivity : FragmentActivity() {
         mutableBusy.value = true
         lifecycleScope.launch {
             try {
-                val imported = app.healthSync.synchronizeOutcome(expected)
+                val imported = withTimeout(HEALTH_SYNC_TIMEOUT_MS) {
+                    app.healthSync.synchronizeOutcome(expected)
+                }
                 imported.presentHealthConnectOutcome(
                     refresh = { controller.refreshDashboard() },
                     publish = { mutableMessage.value = it },
                 )
+            } catch (timeout: TimeoutCancellationException) {
+                DiagnosticLog.warn(DiagnosticCategory.HEALTH_SYNC, "health_sync_timeout", "Health Connect sync timed out")
+                mutableMessage.value = nativeMessage(NativeKey.HEALTH_CONNECT_IMPORT_FAILED)
             } catch (error: Throwable) {
+                DiagnosticLog.recordException(DiagnosticCategory.HEALTH_SYNC, "health_sync_failed", error)
                 mutableMessage.value = error.toNativeText(NativeKey.HEALTH_CONNECT_IMPORT_FAILED)
             } finally {
                 mutableBusy.value = false
@@ -397,6 +441,7 @@ class AndroidMainActivity : FragmentActivity() {
 }
 
 private const val HEALTH_CONNECT_PROVIDER = "com.google.android.apps.healthdata"
+private const val HEALTH_SYNC_TIMEOUT_MS = 45_000L
 
 internal class PendingHealthPermissionRequest {
     private var pending: app.vezuna.data.VitalsSyncContext? = null

@@ -79,7 +79,7 @@ object ScreenContextResolver {
             val pct = (fraction * 100).toInt()
             items += AiContextItem("adherence", "30-day adherence", "$pct% (${dashboard.adherence.taken}/${dashboard.adherence.completed})")
         }
-        items += latestVitalsSummary(data, language, today, limit = 16)
+        items += latestVitalsSummary(data, language, today, limit = 34)
         items += allergyAndConditionItems(data, limit = 6)
         data.appointments.filter { it.profileId == profileId }.sortedByDescending { it.at }.take(3).forEach { appt ->
             items += AiContextItem(
@@ -477,7 +477,7 @@ object ScreenContextResolver {
     }
 
     private fun forVitalsOverview(data: ProfileData, language: ContentLanguage, today: LocalDate): AiScreenContext {
-        val items = latestVitalsSummary(data, language, today, limit = 15)
+        val items = latestVitalsSummary(data, language, today, limit = 34)
         val prompts = when (language) {
             ContentLanguage.PT -> listOf(
                 "Resuma meus sinais vitais importados do aparelho",
@@ -647,5 +647,22 @@ object ScreenContextResolver {
         VitalSeriesKind.BODY_FAT_PERCENT -> when (language) { ContentLanguage.PT -> "Gordura corporal"; ContentLanguage.ES -> "Grasa corporal"; ContentLanguage.EN -> "Body fat" }
         VitalSeriesKind.HRV_RMSSD_MS -> when (language) { ContentLanguage.PT -> "Variabilidade da FC (HRV)"; ContentLanguage.ES -> "Variabilidad FC (HRV)"; ContentLanguage.EN -> "Heart rate variability (HRV)" }
         VitalSeriesKind.TOTAL_CALORIES -> when (language) { ContentLanguage.PT -> "Calorias totais"; ContentLanguage.ES -> "Calorías totales"; ContentLanguage.EN -> "Total calories" }
+        VitalSeriesKind.EXERCISE_MINUTES -> when (language) { ContentLanguage.PT -> "Exercício"; ContentLanguage.ES -> "Ejercicio"; ContentLanguage.EN -> "Exercise" }
+        VitalSeriesKind.VO2_MAX -> when (language) { ContentLanguage.PT -> "VO2 máx"; ContentLanguage.ES -> "VO2 máx"; ContentLanguage.EN -> "VO2 max" }
+        VitalSeriesKind.FLOORS_CLIMBED -> when (language) { ContentLanguage.PT -> "Andares subidos"; ContentLanguage.ES -> "Pisos subidos"; ContentLanguage.EN -> "Floors climbed" }
+        VitalSeriesKind.ELEVATION_GAINED_M -> when (language) { ContentLanguage.PT -> "Ganho de elevação"; ContentLanguage.ES -> "Desnivel positivo"; ContentLanguage.EN -> "Elevation gained" }
+        VitalSeriesKind.HYDRATION_LITERS -> when (language) { ContentLanguage.PT -> "Hidratação"; ContentLanguage.ES -> "Hidratación"; ContentLanguage.EN -> "Hydration" }
+        VitalSeriesKind.DIETARY_CALORIES -> when (language) { ContentLanguage.PT -> "Calorias ingeridas"; ContentLanguage.ES -> "Calorías ingeridas"; ContentLanguage.EN -> "Dietary calories" }
+        VitalSeriesKind.BASAL_METABOLIC_RATE -> when (language) { ContentLanguage.PT -> "Taxa metabólica basal"; ContentLanguage.ES -> "Tasa metabólica basal"; ContentLanguage.EN -> "Basal metabolic rate" }
+        VitalSeriesKind.LEAN_BODY_MASS_KG -> when (language) { ContentLanguage.PT -> "Massa magra"; ContentLanguage.ES -> "Masa magra"; ContentLanguage.EN -> "Lean body mass" }
+        VitalSeriesKind.BONE_MASS_KG -> when (language) { ContentLanguage.PT -> "Massa óssea"; ContentLanguage.ES -> "Masa ósea"; ContentLanguage.EN -> "Bone mass" }
+        VitalSeriesKind.BODY_WATER_MASS_KG -> when (language) { ContentLanguage.PT -> "Água corporal"; ContentLanguage.ES -> "Agua corporal"; ContentLanguage.EN -> "Body water" }
+        VitalSeriesKind.BASAL_BODY_TEMPERATURE -> when (language) { ContentLanguage.PT -> "Temperatura basal"; ContentLanguage.ES -> "Temperatura basal"; ContentLanguage.EN -> "Basal body temperature" }
+        VitalSeriesKind.SKIN_TEMPERATURE_DELTA -> when (language) { ContentLanguage.PT -> "Temperatura da pele"; ContentLanguage.ES -> "Temperatura de la piel"; ContentLanguage.EN -> "Skin temperature" }
+        VitalSeriesKind.MINDFULNESS_MINUTES -> when (language) { ContentLanguage.PT -> "Atenção plena"; ContentLanguage.ES -> "Atención plena"; ContentLanguage.EN -> "Mindfulness" }
+        VitalSeriesKind.SPEED_KMH -> when (language) { ContentLanguage.PT -> "Velocidade"; ContentLanguage.ES -> "Velocidad"; ContentLanguage.EN -> "Speed" }
+        VitalSeriesKind.POWER_WATTS -> when (language) { ContentLanguage.PT -> "Potência"; ContentLanguage.ES -> "Potencia"; ContentLanguage.EN -> "Power" }
+        VitalSeriesKind.WHEELCHAIR_PUSHES -> when (language) { ContentLanguage.PT -> "Impulsos de cadeira"; ContentLanguage.ES -> "Impulsos de silla"; ContentLanguage.EN -> "Wheelchair pushes" }
+        VitalSeriesKind.MENSTRUATION_FLOW -> when (language) { ContentLanguage.PT -> "Fluxo menstrual"; ContentLanguage.ES -> "Flujo menstrual"; ContentLanguage.EN -> "Menstrual flow" }
     }
 }

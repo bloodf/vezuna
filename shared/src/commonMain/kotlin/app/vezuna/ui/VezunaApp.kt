@@ -174,6 +174,8 @@ data class PickedSource(
     val orderedAt: kotlin.time.Instant? = null,
     /** Further photos of the same report. [bytes] is the first page; the hash covers every page so a re-import dedupes. */
     val additionalPages: List<ByteArray> = emptyList(),
+    /** Raw OCR/PDF text extracted on-device, used by prescription scanning; never persisted as clinical data. */
+    val extractedText: String = "",
 )
 
 private fun Destination.label(): L10nKey = when (this) {
@@ -224,6 +226,7 @@ fun VezunaApp(
     animationsEnabled: Boolean = true,
     backupFiles: BackupFileAccess? = null,
     reminders: ReminderPlatformState? = null,
+    healthPlatform: HealthPlatformState? = null,
     nativeActions: NativeActions = NativeActions(),
     startRoute: AppScreen? = null,
     nativeNotice: String? = null,
@@ -231,6 +234,9 @@ fun VezunaApp(
     onDismissNativeNotice: () -> Unit = {},
     nativeBusy: Boolean = false,
     modelDownloadStatus: ModelDownloadStatus = ModelDownloadStatus.Idle,
+    downloadingModelId: String? = null,
+    startModelDownload: ((ModelPack) -> Unit)? = null,
+    cancelModelDownload: (() -> Unit)? = null,
     onChatGptSignIn: (suspend () -> CloudAiConfig)? = null,
 ) {
     val state by controller.state.collectAsState()
@@ -287,8 +293,12 @@ fun VezunaApp(
             modelPackLoader = modelPackLoader,
             backupFiles = backupFiles,
             reminders = reminders,
+            healthPlatform = healthPlatform,
             nativeActions = nativeActions,
             modelDownloadStatus = modelDownloadStatus,
+            downloadingModelId = downloadingModelId,
+            startModelDownload = startModelDownload,
+            cancelModelDownload = cancelModelDownload,
             openAiChat = openAiChat,
             activeAiContext = activeAiContext,
             onClearAiContext = { activeAiContext = null },
@@ -381,7 +391,7 @@ fun VezunaApp(
                                     }
                                 }
                             }
-                            LoadingIndicator(state.loading || nativeBusy, motionEnabled, loadingDescription, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+                            LoadingIndicator(!state.onboarding && (state.loading || nativeBusy), motionEnabled, loadingDescription, Modifier.align(Alignment.TopCenter).statusBarsPadding())
                             if (tabBarShown) {
                                 VezunaNavigationBar(
                                     current = nav.root,

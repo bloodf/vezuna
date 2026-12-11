@@ -55,7 +55,6 @@ import app.vezuna.ui.components.FocusedTaskScaffold
 import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.ProgressState
 import app.vezuna.ui.components.SecondaryButton
-import app.vezuna.ui.entry.MAX_PDF_PAGES
 import app.vezuna.ui.nav.RouteContext
 import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +69,7 @@ import vezuna.shared.generated.resources.ill_file_error
 private const val MIN_ZOOM = 1f
 private const val MAX_ZOOM = 4f
 private const val ZOOM_STEP = 0.5f
+private const val MAX_PAGE_CHIPS = 30
 
 /**
  * The report's original file, decrypted from the vault on this device only (image 020). Without a stored file
@@ -178,7 +178,7 @@ private fun SourcePages(file: SourceFileRead.Available, fileName: String, onFail
             ZoomControls(zoom) { zoom = it }
             when {
                 // Vault PDFs have no page cap, and one button per page would crowd out the page itself.
-                pageCount > MAX_PDF_PAGES -> PageStepper(pageIndex, pageCount) { pageIndex = it }
+                pageCount > MAX_PAGE_CHIPS -> PageStepper(pageIndex, pageCount) { pageIndex = it }
                 pageCount > 1 -> PagePicker(pageIndex, pageCount) { pageIndex = it }
             }
         }

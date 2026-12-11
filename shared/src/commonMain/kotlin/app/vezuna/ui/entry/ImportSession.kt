@@ -13,10 +13,10 @@ enum class SourceKind { CAMERA, PHOTOS, FILE }
 enum class ImportFailureReason { TOO_LARGE, UNREADABLE, CAMERA_UNAVAILABLE, CAMERA_DENIED, TOO_MANY_PAGES }
 
 /** What one pick must do. A platform reads it once when the pick starts: [storeOnly] means hand over the file, read nothing. */
-data class PickRequest(val kind: SourceKind, val storeOnly: Boolean)
+data class PickRequest(val kind: SourceKind, val storeOnly: Boolean, val forPrescription: Boolean = false)
 
 /** Most PDF pages read in one import; more would exhaust memory and time on a phone. Both platforms enforce it. */
-const val MAX_PDF_PAGES = 30
+const val MAX_PDF_PAGES = 100
 
 /** Thrown by a platform picker for a specific failure the person can act on. Anything else counts as unreadable. */
 class ImportFailure(val reason: ImportFailureReason, val fileName: String? = null) : Exception(reason.name)
@@ -70,6 +70,11 @@ class ImportSession {
         pickRequest = PickRequest(kind, storeOnly = true)
     }
 
+    /** Asks for OCR/PDF text for prescription scanning without resetting lab review counters or details. */
+    fun requestForPrescription(kind: SourceKind) {
+        pickRequest = PickRequest(kind, storeOnly = false, forPrescription = true)
+    }
+
     fun start(kind: SourceKind) {
         pickRequest = PickRequest(kind, storeOnly = false)
         mutableDetails.value = null
@@ -93,7 +98,9 @@ class ImportSession {
     }
 
     fun publish(details: ExtractionDetails) {
-        mutableDetails.value = details
+        if (!pickRequest.forPrescription) {
+            mutableDetails.value = details
+        }
     }
 
     fun fail(reason: ImportFailureReason, fileName: String?) {
@@ -114,6 +121,10 @@ class ImportSession {
 
     fun confirmed() {
         mutableConfirmed.value += 1
+    }
+
+    fun confirmedMany(count: Int) {
+        if (count > 0) mutableConfirmed.value += count
     }
 
     fun clear() {

@@ -43,25 +43,46 @@ final class HealthKitImporter: HealthImporting {
 
     static var supported: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    static let readTypes: Set<HKObjectType> = Set([
-        HKObjectType.quantityType(forIdentifier: .heartRate),
-        HKObjectType.quantityType(forIdentifier: .stepCount),
-        HKObjectType.quantityType(forIdentifier: .bodyMass),
-        HKObjectType.quantityType(forIdentifier: .bloodPressureSystolic),
-        HKObjectType.quantityType(forIdentifier: .bloodPressureDiastolic),
-        HKObjectType.quantityType(forIdentifier: .oxygenSaturation),
-        HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
-        HKObjectType.quantityType(forIdentifier: .restingHeartRate),
-        HKObjectType.quantityType(forIdentifier: .bloodGlucose),
-        HKObjectType.quantityType(forIdentifier: .bodyTemperature),
-        HKObjectType.quantityType(forIdentifier: .respiratoryRate),
-        HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
-        HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning),
-        HKObjectType.quantityType(forIdentifier: .height),
-        HKObjectType.quantityType(forIdentifier: .bodyFatPercentage),
-        HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
-        HKObjectType.quantityType(forIdentifier: .basalEnergyBurned)
-    ].compactMap { $0 })
+    static let readTypes: Set<HKObjectType> = {
+        var types: [HKObjectType?] = [
+            HKObjectType.quantityType(forIdentifier: .heartRate),
+            HKObjectType.quantityType(forIdentifier: .stepCount),
+            HKObjectType.quantityType(forIdentifier: .bodyMass),
+            HKObjectType.quantityType(forIdentifier: .bloodPressureSystolic),
+            HKObjectType.quantityType(forIdentifier: .bloodPressureDiastolic),
+            HKObjectType.quantityType(forIdentifier: .oxygenSaturation),
+            HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+            HKObjectType.quantityType(forIdentifier: .restingHeartRate),
+            HKObjectType.quantityType(forIdentifier: .bloodGlucose),
+            HKObjectType.quantityType(forIdentifier: .bodyTemperature),
+            HKObjectType.quantityType(forIdentifier: .respiratoryRate),
+            HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
+            HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning),
+            HKObjectType.quantityType(forIdentifier: .height),
+            HKObjectType.quantityType(forIdentifier: .bodyFatPercentage),
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
+            HKObjectType.quantityType(forIdentifier: .basalEnergyBurned),
+            HKObjectType.quantityType(forIdentifier: .appleExerciseTime),
+            HKObjectType.quantityType(forIdentifier: .vo2Max),
+            HKObjectType.quantityType(forIdentifier: .flightsClimbed),
+            HKObjectType.quantityType(forIdentifier: .dietaryWater),
+            HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed),
+            HKObjectType.quantityType(forIdentifier: .leanBodyMass),
+            HKObjectType.quantityType(forIdentifier: .basalBodyTemperature),
+            HKObjectType.quantityType(forIdentifier: .walkingSpeed),
+            HKObjectType.quantityType(forIdentifier: .runningSpeed),
+            HKObjectType.quantityType(forIdentifier: .pushCount),
+            HKObjectType.categoryType(forIdentifier: .mindfulSession),
+            HKObjectType.categoryType(forIdentifier: .menstrualFlow)
+        ]
+        if #available(iOS 16.0, *) {
+            types.append(HKObjectType.quantityType(forIdentifier: .runningPower))
+        }
+        if #available(iOS 17.0, *) {
+            types.append(HKObjectType.quantityType(forIdentifier: .cyclingPower))
+        }
+        return Set(types.compactMap { $0 })
+    }()
 
     func invalidate() {
         requestLock.withLock {
@@ -171,9 +192,50 @@ final class HealthKitImporter: HealthImporting {
         return out
     }
 
+    private func categoryDurationMetrics(_ identifier: HKCategoryTypeIdentifier, kind: String, from: Date) async -> [Metric] {
+        guard let type = HKObjectType.categoryType(forIdentifier: identifier) else { return [] }
+        return await withCheckedContinuation { continuation in
+            let predicate = HKQuery.predicateForSamples(withStart: from, end: nil, options: [])
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 200, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) { _, samples, _ in
+                let mapped = (samples as? [HKCategorySample] ?? []).compactMap { sample -> Metric? in
+                    let minutes = sample.endDate.timeIntervalSince(sample.startDate) / 60.0
+                    guard minutes >= 0.1 && minutes <= 1440.0 else { return nil }
+                    return Metric(recordId: sample.uuid.uuidString, kind: kind, epochSeconds: Int64(sample.endDate.timeIntervalSince1970), value: minutes)
+                }
+                continuation.resume(returning: mapped)
+            }
+            store.execute(query)
+        }
+    }
+
+    private func menstrualFlowMetrics(from: Date) async -> [Metric] {
+        guard let type = HKObjectType.categoryType(forIdentifier: .menstrualFlow) else { return [] }
+        return await withCheckedContinuation { continuation in
+            let predicate = HKQuery.predicateForSamples(withStart: from, end: nil, options: [])
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 200, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) { _, samples, _ in
+                // Map HealthKit HKCategoryValueVaginalBleeding to the unified 1..3 scale (light=1, medium=2, heavy=3).
+                let mapped = (samples as? [HKCategorySample] ?? []).compactMap { sample -> Metric? in
+                    let normalized: Double?
+                    switch sample.value {
+                    case HKCategoryValueVaginalBleeding.light.rawValue: normalized = 1.0
+                    case HKCategoryValueVaginalBleeding.medium.rawValue: normalized = 2.0
+                    case HKCategoryValueVaginalBleeding.heavy.rawValue: normalized = 3.0
+                    default: normalized = nil
+                    }
+                    guard let value = normalized else { return nil }
+                    return Metric(recordId: sample.uuid.uuidString, kind: "MENSTRUATION_FLOW", epochSeconds: Int64(sample.endDate.timeIntervalSince1970), value: value)
+                }
+                continuation.resume(returning: mapped)
+            }
+            store.execute(query)
+        }
+    }
+
     private func additionalMetrics(from: Date) async -> [Metric] {
         let bpm = HKUnit.count().unitDivided(by: .minute())
         let mgdl = HKUnit.gramUnit(with: .milli).unitDivided(by: HKUnit.literUnit(with: .deci))
+        let vo2Unit = HKUnit.literUnit(with: .milli).unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .minute()))
+        let kmh = HKUnit.meterUnit(with: .kilo).unitDivided(by: .hour())
         var out: [Metric] = []
         out += await quantitySamples(.bloodPressureSystolic, kind: "BLOOD_PRESSURE_SYSTOLIC", unit: .millimeterOfMercury(), from: from)
         out += await quantitySamples(.bloodPressureDiastolic, kind: "BLOOD_PRESSURE_DIASTOLIC", unit: .millimeterOfMercury(), from: from)
@@ -189,6 +251,24 @@ final class HealthKitImporter: HealthImporting {
         out += await quantitySamples(.bodyFatPercentage, kind: "BODY_FAT_PERCENT", unit: .percent(), multiplier: 100.0, from: from)
         out += await quantitySamples(.heartRateVariabilitySDNN, kind: "HRV_RMSSD_MS", unit: .secondUnit(with: .milli), from: from)
         out += await dailySumMetrics(.basalEnergyBurned, kind: "TOTAL_CALORIES", unit: .kilocalorie(), from: from)
+        out += await dailySumMetrics(.appleExerciseTime, kind: "EXERCISE_MINUTES", unit: .minute(), from: from)
+        out += await quantitySamples(.vo2Max, kind: "VO2_MAX", unit: vo2Unit, from: from)
+        out += await dailySumMetrics(.flightsClimbed, kind: "FLOORS_CLIMBED", unit: .count(), from: from)
+        out += await dailySumMetrics(.dietaryWater, kind: "HYDRATION_LITERS", unit: .liter(), from: from)
+        out += await dailySumMetrics(.dietaryEnergyConsumed, kind: "DIETARY_CALORIES", unit: .kilocalorie(), from: from)
+        out += await quantitySamples(.leanBodyMass, kind: "LEAN_BODY_MASS_KG", unit: .gramUnit(with: .kilo), from: from)
+        out += await quantitySamples(.basalBodyTemperature, kind: "BASAL_BODY_TEMPERATURE", unit: .degreeCelsius(), from: from)
+        out += await quantitySamples(.walkingSpeed, kind: "SPEED_KMH", unit: kmh, from: from)
+        out += await quantitySamples(.runningSpeed, kind: "SPEED_KMH", unit: kmh, from: from)
+        out += await dailySumMetrics(.pushCount, kind: "WHEELCHAIR_PUSHES", unit: .count(), from: from)
+        out += await categoryDurationMetrics(.mindfulSession, kind: "MINDFULNESS_MINUTES", from: from)
+        out += await menstrualFlowMetrics(from: from)
+        if #available(iOS 16.0, *) {
+            out += await quantitySamples(.runningPower, kind: "POWER_WATTS", unit: .watt(), from: from)
+        }
+        if #available(iOS 17.0, *) {
+            out += await quantitySamples(.cyclingPower, kind: "POWER_WATTS", unit: .watt(), from: from)
+        }
         return out
     }
 

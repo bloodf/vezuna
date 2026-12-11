@@ -31,6 +31,7 @@ object MorePlatform {
     var buildNumber: String? = null
     var openLanguageSettings: (() -> Unit)? = null
     var openUrl: ((String) -> Unit)? = null
+    var shareText: ((text: String, subject: String) -> Unit)? = null
 
     /** Opens the phone's own emergency info (Android settings, Health app on iOS) and reports whether it opened. */
     var openEmergencyInfo: ((onResult: (Boolean) -> Unit) -> Unit) = { it(false) }

@@ -1,6 +1,8 @@
 package app.vezuna.ui
 
 import app.vezuna.data.VezunaRepository
+import app.vezuna.diagnostics.DiagnosticCategory
+import app.vezuna.diagnostics.DiagnosticLog
 import app.vezuna.domain.ConfirmationStatus
 import app.vezuna.domain.DashboardSnapshotFactory
 import app.vezuna.domain.ProfileData
@@ -92,16 +94,21 @@ internal class ControllerCore(
     /** True while [profileId] is still the open profile: a save that outlived a switch must not navigate or announce on the new one. */
     fun isOpen(profileId: String) = mutableState.value.data?.profile?.profileId == profileId
 
+    private var activeOperations = 0
+
     suspend fun operation(block: suspend () -> Unit) {
+        activeOperations += 1
         mutableState.value = mutableState.value.copy(loading = true, error = null, notice = null)
         try {
             block()
-            mutableState.value = mutableState.value.copy(loading = false)
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
-            mutableState.value = mutableState.value.copy(loading = false)
             throw cancellation
         } catch (error: Throwable) {
-            mutableState.value = mutableState.value.copy(loading = false, error = error.toUserText())
+            DiagnosticLog.recordException(DiagnosticCategory.APP, "operation_failed", error)
+            mutableState.value = mutableState.value.copy(error = error.toUserText())
+        } finally {
+            activeOperations = (activeOperations - 1).coerceAtLeast(0)
+            mutableState.value = mutableState.value.copy(loading = activeOperations > 0)
         }
     }
 }

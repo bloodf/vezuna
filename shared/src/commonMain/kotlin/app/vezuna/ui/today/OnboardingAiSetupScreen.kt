@@ -86,7 +86,7 @@ import vezuna.shared.generated.resources.ic_logout
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun OnboardingAiSetupScreen(ctx: RouteContext, onDone: () -> Unit) {
+internal fun OnboardingAiSetupScreen(ctx: RouteContext, onBack: () -> Unit = {}, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val modelState by ctx.controller.modelManager.state.collectAsState()
     val ownerStatus = ctx.controller.modelManager.ownerStatus?.collectAsState()?.value
@@ -98,9 +98,6 @@ internal fun OnboardingAiSetupScreen(ctx: RouteContext, onDone: () -> Unit) {
         modelState.catalog.packs.firstOrNull { it.modelId == modelState.recommendedModelId }
             ?: modelState.catalog.packs.firstOrNull()
     }
-    var installingLocal by remember { mutableStateOf(false) }
-    var installJob by remember { mutableStateOf<Job?>(null) }
-
     var signingInChatGpt by remember { mutableStateOf(false) }
     var signInJob by remember { mutableStateOf<Job?>(null) }
     var oauthErrorKey by remember { mutableStateOf<L10nKey?>(null) }
@@ -114,12 +111,15 @@ internal fun OnboardingAiSetupScreen(ctx: RouteContext, onDone: () -> Unit) {
     var byokSaved by remember { mutableStateOf(false) }
 
     val aiConfigured = readyModelId != null || savedCloud?.isReadyForCloud == true || savedCloud?.isChatGptSignedIn == true || byokSaved
+    val downloadStatus = ctx.modelDownloadStatus
+    val anyLocalDownloading = ctx.downloadingModelId != null || downloadStatus !is ModelDownloadStatus.Idle
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState())
             .statusBarsPadding().clearOfNavigationBar().padding(VezunaTokens.Gutter),
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceMd),
     ) {
+        OnboardingStepHeader(stepIndex = 4, onBack = onBack)
         Text(
             vitaText(L10nKey.ONBOARDING_AI_TITLE),
             style = MaterialTheme.typography.displaySmall.cappedScale(),
@@ -132,17 +132,16 @@ internal fun OnboardingAiSetupScreen(ctx: RouteContext, onDone: () -> Unit) {
         )
 
         // 1. Recommended on-device offline model
-        if (recommendedPack != null && ctx.modelPackLoader != null) {
+        if (recommendedPack != null && (ctx.startModelDownload != null || ctx.modelPackLoader != null)) {
             val installed = modelState.installed.any { it.pack.modelId == recommendedPack.modelId }
             val loaded = readyModelId == recommendedPack.modelId
-            val downloadStatus = ctx.modelDownloadStatus
             val activeDownload = when (downloadStatus) {
                 is ModelDownloadStatus.Checking -> downloadStatus.modelId == null || downloadStatus.modelId == recommendedPack.modelId
                 is ModelDownloadStatus.Downloading -> downloadStatus.modelId == null || downloadStatus.modelId == recommendedPack.modelId
                 is ModelDownloadStatus.WaitingForWifi -> downloadStatus.modelId == null || downloadStatus.modelId == recommendedPack.modelId
                 ModelDownloadStatus.Idle -> false
             }
-            val downloading = installingLocal || activeDownload
+            val downloading = ctx.downloadingModelId == recommendedPack.modelId || activeDownload
             Surface(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(VezunaTokens.CardRadius),
@@ -181,29 +180,40 @@ internal fun OnboardingAiSetupScreen(ctx: RouteContext, onDone: () -> Unit) {
                             } else {
                                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             }
-                            SecondaryButton(vitaText(L10nKey.CANCEL_MODEL_INSTALL), { installJob?.cancel() }, Modifier.fillMaxWidth(), icon = Res.drawable.ic_close)
+                            Text(
+                                vitaText(L10nKey.ONBOARDING_AI_BACKGROUND_NOTE),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            SecondaryButton(
+                                vitaText(L10nKey.CANCEL_MODEL_INSTALL),
+                                { ctx.cancelModelDownload?.invoke() },
+                                Modifier.fillMaxWidth(),
+                                icon = Res.drawable.ic_close,
+                            )
                         }
                         !installed -> PrimaryButton(
                             vitaText(L10nKey.MODEL_DOWNLOAD_VERIFIED),
                             {
-                                installingLocal = true
-                                installJob = scope.launch {
-                                    try {
-                                        if (!ctx.controller.modelManager.checkFit(recommendedPack)) return@launch
-                                        val source = ctx.modelPackLoader.invoke(recommendedPack)
-                                        if (source != null) {
-                                            try {
-                                                ctx.controller.installModel(recommendedPack, source.path)
-                                            } finally {
-                                                source.release()
+                                val bgStart = ctx.startModelDownload
+                                if (bgStart != null) {
+                                    bgStart(recommendedPack)
+                                } else {
+                                    val loader = ctx.modelPackLoader
+                                    if (loader != null) {
+                                        ctx.scope.launch {
+                                            runCatching {
+                                                if (!ctx.controller.modelManager.checkFit(recommendedPack)) return@launch
+                                                val source = loader.invoke(recommendedPack)
+                                                if (source != null) {
+                                                    try {
+                                                        ctx.controller.installModel(recommendedPack, source.path)
+                                                    } finally {
+                                                        source.release()
+                                                    }
+                                                }
                                             }
                                         }
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Throwable) {
-                                        // Manager publishes any model error cleanly.
-                                    } finally {
-                                        installingLocal = false
                                     }
                                 }
                             },
@@ -409,10 +419,10 @@ internal fun OnboardingAiSetupScreen(ctx: RouteContext, onDone: () -> Unit) {
             }
         }
 
-        if (aiConfigured) {
-            PrimaryButton(vitaText(L10nKey.DONE_ACTION), onDone, Modifier.fillMaxWidth(), enabled = !installingLocal && !signingInChatGpt)
-        } else {
-            TertiaryButton(vitaText(L10nKey.ONBOARDING_AI_SKIP), onDone, Modifier.fillMaxWidth(), enabled = !installingLocal && !signingInChatGpt)
+        when {
+            aiConfigured -> PrimaryButton(vitaText(L10nKey.DONE_ACTION), onDone, Modifier.fillMaxWidth(), enabled = !signingInChatGpt)
+            anyLocalDownloading -> PrimaryButton(vitaText(L10nKey.ONBOARDING_AI_CONTINUE_BACKGROUND), onDone, Modifier.fillMaxWidth(), enabled = !signingInChatGpt)
+            else -> TertiaryButton(vitaText(L10nKey.ONBOARDING_AI_SKIP), onDone, Modifier.fillMaxWidth(), enabled = !signingInChatGpt)
         }
     }
 }

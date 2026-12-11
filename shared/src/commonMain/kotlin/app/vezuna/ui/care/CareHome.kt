@@ -41,13 +41,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.vezuna.domain.ProfileData
+import app.vezuna.importer.ExtractedPrescription
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.UserText
 import app.vezuna.localization.formatUiDate
 import app.vezuna.localization.formatUiDateTime
 import app.vezuna.localization.vitaText
 import app.vezuna.platform.currentInstant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import app.vezuna.ui.AppScreen
 import app.vezuna.ui.Category
 import app.vezuna.ui.NotificationAccess
@@ -64,6 +67,9 @@ import app.vezuna.ui.components.PrimaryButton
 import app.vezuna.ui.components.SecondaryButton
 import app.vezuna.ui.components.SectionHeading
 import app.vezuna.ui.components.TertiaryButton
+import app.vezuna.ui.PickedSource
+import app.vezuna.ui.entry.ImportFailure
+import app.vezuna.ui.entry.SourceKind
 import app.vezuna.ui.nav.NativeAction
 import app.vezuna.ui.nav.RouteContext
 import kotlinx.datetime.TimeZone
@@ -72,6 +78,7 @@ import vezuna.shared.generated.resources.ic_capsule
 import vezuna.shared.generated.resources.ic_check_circle
 import vezuna.shared.generated.resources.ic_history
 import vezuna.shared.generated.resources.ic_plus
+import vezuna.shared.generated.resources.ic_scan
 import vezuna.shared.generated.resources.ill_capsule
 import vezuna.shared.generated.resources.ill_medication_calendar
 import vezuna.shared.generated.resources.ill_notification_bell
@@ -82,11 +89,79 @@ import vezuna.shared.generated.resources.ill_notification_off
 internal fun CareHome(ctx: RouteContext) {
     val data = ctx.state.data ?: return
     var actionFor by remember { mutableStateOf<CareDose?>(null) }
+    var showPrescriptionPicker by remember { mutableStateOf(false) }
+    var importingPrescription by remember { mutableStateOf(false) }
+    var importNoticeKey by remember { mutableStateOf<L10nKey?>(null) }
+    var extractedPrescription by remember { mutableStateOf<ExtractedPrescription?>(null) }
+    var pickedPrescriptionSource by remember { mutableStateOf<PickedSource?>(null) }
+    var prescriptionOwnerProfileId by remember { mutableStateOf<String?>(null) }
+
+    fun importPrescriptionFrom(kind: SourceKind) {
+        val picker = ctx.sourcePicker ?: return
+        if (importingPrescription) return
+        val startProfileId = ctx.state.data?.profile?.profileId
+        showPrescriptionPicker = false
+        importingPrescription = true
+        importNoticeKey = null
+        ctx.scope.launch {
+            try {
+                ctx.controller.importSession.requestForPrescription(kind)
+                val picked = picker()
+                if (picked != null) {
+                    if (startProfileId != null && ctx.controller.state.value.data?.profile?.profileId != startProfileId) {
+                        importNoticeKey = L10nKey.ENTRY_PROFILE_CHANGED
+                        return@launch
+                    }
+                    val result = ctx.controller.extractPrescription(picked.extractedText)
+                    if (startProfileId != null && ctx.controller.state.value.data?.profile?.profileId != startProfileId) {
+                        importNoticeKey = L10nKey.ENTRY_PROFILE_CHANGED
+                        return@launch
+                    }
+                    val hasContent = result.medications.isNotEmpty() ||
+                        !result.prescriber.isEmpty ||
+                        result.prescribedAt != null ||
+                        result.notes.isNotBlank()
+                    if (!hasContent) {
+                        importNoticeKey = L10nKey.CARE_SCAN_NOT_FOUND
+                    } else {
+                        prescriptionOwnerProfileId = startProfileId
+                        pickedPrescriptionSource = picked
+                        extractedPrescription = result
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: ImportFailure) {
+                importNoticeKey = prescriptionFailureKey(failure.reason)
+            } catch (_: Throwable) {
+                importNoticeKey = L10nKey.CARE_SCAN_NOT_FOUND
+            } finally {
+                ctx.controller.importSession.idle()
+                importingPrescription = false
+            }
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clearOfRootHeader().clearOfNavigationBar().padding(horizontal = VezunaTokens.GutterNarrow),
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceLg),
     ) {
         Spacer(Modifier.height(VezunaTokens.SpaceSm))
+        if (importingPrescription) {
+            Text(
+                vitaText(L10nKey.CARE_SCAN_EXTRACTING),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else {
+            importNoticeKey?.let { key ->
+                Text(
+                    vitaText(key),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (key == L10nKey.CARE_PRESCRIPTION_SAVED_NOTICE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (data.medications.isEmpty()) {
             EmptyState(
                 Res.drawable.ill_medication_calendar,
@@ -95,11 +170,25 @@ internal fun CareHome(ctx: RouteContext) {
                 actionLabel = vitaText(L10nKey.ADD_MEDICATION),
                 onAction = { ctx.navigate(AppScreen.MedicationForm()) },
             )
+            if (ctx.sourcePicker != null) {
+                SecondaryButton(
+                    vitaText(L10nKey.CARE_IMPORT_PRESCRIPTION),
+                    { showPrescriptionPicker = true },
+                    Modifier.fillMaxWidth(),
+                    enabled = !importingPrescription && !ctx.state.loading,
+                    icon = Res.drawable.ic_scan,
+                )
+            }
         } else {
             TodayPanel(ctx, data) { actionFor = it }
             ctx.reminders?.let { ReminderAccessPanel(ctx, it) }
             ctx.reminders?.let { ReminderStatus(it) }
-            MedicationList(ctx, data)
+            MedicationList(
+                ctx = ctx,
+                data = data,
+                canImportPrescription = ctx.sourcePicker != null && !importingPrescription && !ctx.state.loading,
+                onImportPrescription = { showPrescriptionPicker = true },
+            )
             GroupedRows {
                 ListRow(vitaText(L10nKey.DOSE_HISTORY), onClick = { ctx.navigate(AppScreen.DoseHistory()) }, leadingIcon = Res.drawable.ic_history, category = Category.CARE)
             }
@@ -113,6 +202,31 @@ internal fun CareHome(ctx: RouteContext) {
         Spacer(Modifier.height(VezunaTokens.SpaceLg))
     }
     actionFor?.let { DoseActionSheet(ctx, it) { actionFor = null } }
+    if (showPrescriptionPicker) {
+        PrescriptionSourceSheet(
+            onPick = ::importPrescriptionFrom,
+            onDismiss = { showPrescriptionPicker = false },
+        )
+    }
+    extractedPrescription?.let { prescription ->
+        PrescriptionReviewSheet(
+            ctx = ctx,
+            prescription = prescription,
+            pickedSource = pickedPrescriptionSource,
+            ownerProfileId = prescriptionOwnerProfileId,
+            onDismiss = {
+                extractedPrescription = null
+                pickedPrescriptionSource = null
+                prescriptionOwnerProfileId = null
+            },
+            onSavedAll = {
+                extractedPrescription = null
+                pickedPrescriptionSource = null
+                prescriptionOwnerProfileId = null
+                importNoticeKey = L10nKey.CARE_PRESCRIPTION_SAVED_NOTICE
+            },
+        )
+    }
 }
 
 private const val CLOCK_TICK_MILLIS = 60_000L
@@ -226,12 +340,30 @@ private fun ReminderAccessPanel(ctx: RouteContext, reminders: ReminderPlatformSt
 }
 
 @Composable
-private fun MedicationList(ctx: RouteContext, data: ProfileData) {
+private fun MedicationList(
+    ctx: RouteContext,
+    data: ProfileData,
+    canImportPrescription: Boolean,
+    onImportPrescription: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
         // A long translated heading wraps the button to the next line instead of breaking mid-word.
         FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm)) {
             SectionHeading(vitaText(L10nKey.MEDICATIONS))
-            SecondaryButton(vitaText(L10nKey.ADD_MEDICATION), { ctx.navigate(AppScreen.MedicationForm()) }, icon = Res.drawable.ic_plus)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
+                verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceXs),
+            ) {
+                if (ctx.sourcePicker != null) {
+                    SecondaryButton(
+                        vitaText(L10nKey.CARE_IMPORT_PRESCRIPTION),
+                        onImportPrescription,
+                        enabled = canImportPrescription,
+                        icon = Res.drawable.ic_scan,
+                    )
+                }
+                SecondaryButton(vitaText(L10nKey.ADD_MEDICATION), { ctx.navigate(AppScreen.MedicationForm()) }, icon = Res.drawable.ic_plus)
+            }
         }
         GroupedRows {
             data.medications.forEach { medication ->

@@ -17,11 +17,13 @@ import android.provider.Settings
 import app.vezuna.ui.more.MorePlatform
 import app.vezuna.importer.AndroidSourcePicker
 import app.vezuna.llm.AndroidChatGptOAuthLauncher
+import app.vezuna.llm.ModelDownloadCoordinator
 import app.vezuna.llm.ModelDownloadStatus
 import app.vezuna.llm.ModelPackLoadState
 import app.vezuna.llm.PlayAssetPackLoader
 import app.vezuna.ui.AppController
 import app.vezuna.ui.BackupFileAccess
+import app.vezuna.ui.HealthPlatformState
 import app.vezuna.ui.ReminderPlatformState
 import app.vezuna.ui.AppScreen
 import app.vezuna.ui.VezunaApp
@@ -36,6 +38,7 @@ fun VezunaAndroidApp(
     scope: CoroutineScope,
     sourcePicker: AndroidSourcePicker,
     modelLoader: PlayAssetPackLoader,
+    modelDownloadCoordinator: ModelDownloadCoordinator,
     messageFlow: StateFlow<NativeText?>,
     busyFlow: StateFlow<Boolean>,
     onHealthConnect: (app.vezuna.data.VitalsSyncContext?) -> Unit,
@@ -43,6 +46,7 @@ fun VezunaAndroidApp(
     onReminders: () -> Unit,
     backupFiles: BackupFileAccess,
     reminders: ReminderPlatformState,
+    healthPlatform: HealthPlatformState,
     onDismissMessage: () -> Unit,
     startRoute: AppScreen? = null,
 ) {
@@ -50,6 +54,7 @@ fun VezunaAndroidApp(
     val message by messageFlow.collectAsState()
     val nativeBusy by busyFlow.collectAsState()
     val modelLoadState by modelLoader.state.collectAsState()
+    val downloadingModelId by modelDownloadCoordinator.activeModelId.collectAsState()
 
     MaterialTheme {
         val context = LocalContext.current
@@ -93,6 +98,7 @@ fun VezunaAndroidApp(
             animationsEnabled = animationsEnabled,
             backupFiles = backupFiles,
             reminders = reminders,
+            healthPlatform = healthPlatform,
             nativeActions = NativeActions(
                 available = androidNativeActions,
                 // Health stays listed but disabled while a device import runs, as the old menu item was.
@@ -116,6 +122,12 @@ fun VezunaAndroidApp(
             },
             nativeBusy = nativeBusy,
             modelDownloadStatus = downloadStatus,
+            downloadingModelId = downloadingModelId,
+            startModelDownload = { pack -> modelDownloadCoordinator.start(pack, modelLoader::load) },
+            cancelModelDownload = {
+                modelDownloadCoordinator.cancel()
+                modelLoader.clearState()
+            },
             onChatGptSignIn = controller.cloudAi?.let { store ->
                 { AndroidChatGptOAuthLauncher.signIn(context, store) }
             },

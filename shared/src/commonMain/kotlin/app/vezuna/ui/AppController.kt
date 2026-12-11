@@ -41,7 +41,7 @@ import kotlinx.datetime.TimeZone
 class AppController(
     repository: VezunaRepository,
     val modelManager: InstalledModelManager,
-    chat: LocalHealthChat,
+    private val chat: LocalHealthChat,
     pdfExporter: NativePdfExporter = NativePdfExporter(),
     clock: () -> kotlin.time.Instant = { currentInstant() },
     timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
@@ -167,6 +167,12 @@ class AppController(
         referenceText: String? = null,
     ) = records.confirmCandidate(candidateId, correctedValue, correctedUnit, referenceLower, referenceUpper, collectedAt, testCode, displayName, asText, referenceText)
 
+    /** Confirms every ready, non-ambiguous candidate of [sourceDocumentId] in one batch. */
+    suspend fun confirmReadyCandidates(
+        sourceDocumentId: String,
+        chosenDates: Map<String, kotlin.time.Instant>,
+    ): app.vezuna.ui.records.BatchConfirmOutcome = records.confirmReadyCandidates(sourceDocumentId, chosenDates)
+
     /** A result typed in from a paper report: no source file, a new "manual" report, and a confirmed result. The collection date is required. */
     suspend fun addManualResult(
         testCode: String,
@@ -215,6 +221,10 @@ class AppController(
     val documentTagFilter: StateFlow<String?> get() = documentVault.tagFilter
     fun filterDocumentsByTag(tag: String?) = documentVault.filterByTag(tag)
     suspend fun addDocumentFrom(kind: app.vezuna.ui.entry.SourceKind, picker: suspend () -> PickedSource?) = documentVault.addFrom(kind, picker)
+    suspend fun savePrescriptionDocument(source: PickedSource, tags: List<String> = emptyList(), expectedProfileId: String? = null) =
+        documentVault.storePickedDocument(source, tags, expectedProfileId)
+    suspend fun extractPrescription(rawText: String): app.vezuna.importer.ExtractedPrescription =
+        chat.extractPrescription(rawText, modelManager.readyModelId() != null)
     suspend fun updateDocument(documentId: String, name: String, tags: List<String>) = documentVault.update(documentId, name, tags)
     suspend fun deleteDocument(documentId: String) = documentVault.delete(documentId)
     // endregion document vault

@@ -9,8 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -41,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -80,34 +84,94 @@ import vezuna.shared.generated.resources.vezuna_lockup_white
 @Composable
 internal fun OnboardingFlow(ctx: RouteContext) {
     var step by rememberSaveable { mutableStateOf(0) }
+    var movingBackward by rememberSaveable { mutableStateOf(false) }
     val focus = LocalRouteFocus.current
     LaunchedEffect(step) {
         withFrameNanos { }
         runCatching { focus?.requestFocus() }
     }
     when (step) {
-        0 -> WelcomeScreen(ctx, onStart = { step = 1 })
-        1 -> FirstProfileScreen(ctx, onBack = { step = 0 }, onDone = { step = 2 }, finish = false)
-        2 -> OptionalSetupScreen(ctx, notifications = true, onNext = { step = 3 })
-        3 -> OptionalSetupScreen(ctx, notifications = false, onNext = { step = 4 })
-        else -> OnboardingAiSetupScreen(ctx, onDone = { ctx.controller.skipOnboarding() })
+        0 -> WelcomeScreen(ctx, onStart = { movingBackward = false; step = 1 })
+        1 -> FirstProfileScreen(ctx, onBack = { movingBackward = true; step = 0 }, onDone = { movingBackward = false; step = 2 }, finish = false)
+        2 -> OptionalSetupScreen(ctx, notifications = true, stepIndex = 2, skipIfAlreadyGranted = !movingBackward, onBack = { movingBackward = true; step = 1 }, onNext = { movingBackward = false; step = 3 })
+        3 -> OptionalSetupScreen(ctx, notifications = false, stepIndex = 3, skipIfAlreadyGranted = !movingBackward, onBack = { movingBackward = true; step = 2 }, onNext = { movingBackward = false; step = 4 })
+        else -> OnboardingAiSetupScreen(ctx, onBack = { movingBackward = true; step = 3 }, onDone = { ctx.controller.skipOnboarding() })
     }
 }
 
 @Composable
-private fun OptionalSetupScreen(ctx: RouteContext, notifications: Boolean, onNext: () -> Unit) {
+internal fun OnboardingStepHeader(stepIndex: Int, totalSteps: Int = 4, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceSm),
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(VezunaTokens.TouchTarget)) {
+            Icon(painterResource(Res.drawable.ic_back), contentDescription = vitaText(L10nKey.NAVIGATE_BACK))
+        }
+        LinearProgressIndicator(
+            progress = { (stepIndex.toFloat() / totalSteps.toFloat()).coerceIn(0f, 1f) },
+            modifier = Modifier
+                .weight(1f)
+                .height(6.dp)
+                .clip(RoundedCornerShape(999.dp)),
+        )
+        Text(
+            text = "$stepIndex/$totalSteps",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun OptionalSetupScreen(
+    ctx: RouteContext,
+    notifications: Boolean,
+    stepIndex: Int,
+    skipIfAlreadyGranted: Boolean,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
     val action = if (notifications) NativeAction.REMINDERS else NativeAction.HEALTH
     val current = ctx.state.data?.profile
     val notificationAccess = ctx.reminders?.notificationAccess?.collectAsState()?.value
+    val initialNotificationAccess = remember(notifications) { ctx.reminders?.notificationAccess?.value }
+    val healthAllGranted = ctx.healthPlatform?.permissionsGranted?.collectAsState()?.value == true
+    val healthCompleted = ctx.healthPlatform?.onboardingCompleted?.collectAsState()?.value ?: 0
+    val initialHealthCompleted = remember(notifications) { ctx.healthPlatform?.onboardingCompleted?.value ?: 0 }
     val linked = ctx.state.healthLinkedProfileId
+    val linkedToCurrent = current != null && linked == current.profileId
     val linkedElsewhere = !notifications && linked != null && linked != current?.profileId
     val available = ctx.nativeActions.supportsOnboarding(action)
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember(notifications) { mutableStateOf(false) }
+    var advanced by remember(notifications) { mutableStateOf(false) }
+
+    // Auto-advance when moving forward onto an already-completed permission, or immediately after a
+    // live grant transition on this step — never bounce back users who intentionally tapped Back.
+    LaunchedEffect(notifications, notificationAccess, healthAllGranted, healthCompleted, linkedToCurrent, skipIfAlreadyGranted) {
+        if (advanced) return@LaunchedEffect
+        val done = if (notifications) {
+            val newlyGranted = notificationAccess == NotificationAccess.ALLOWED && initialNotificationAccess != NotificationAccess.ALLOWED
+            val alreadyGrantedForward = skipIfAlreadyGranted && notificationAccess == NotificationAccess.ALLOWED
+            newlyGranted || alreadyGrantedForward
+        } else {
+            val newlyCompleted = healthCompleted > initialHealthCompleted
+            val alreadyLinkedAndGrantedForward = skipIfAlreadyGranted && healthAllGranted && linkedToCurrent
+            newlyCompleted || alreadyLinkedAndGrantedForward
+        }
+        if (done) {
+            advanced = true
+            onNext()
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState())
             .statusBarsPadding().clearOfNavigationBar().padding(VezunaTokens.Gutter),
         verticalArrangement = Arrangement.spacedBy(VezunaTokens.SpaceLg),
     ) {
+        OnboardingStepHeader(stepIndex = stepIndex, onBack = onBack)
         Text(
             vitaText(if (notifications) L10nKey.CARE_REMINDERS_TITLE else L10nKey.TR_LINK_HEADING),
             style = MaterialTheme.typography.displaySmall.cappedScale(),

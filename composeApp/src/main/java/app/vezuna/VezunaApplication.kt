@@ -10,7 +10,10 @@ import app.vezuna.export.AndroidPdfFonts
 import app.vezuna.health.AndroidHealthConnectImporter
 import app.vezuna.health.DeviceVitalsSync
 import app.vezuna.health.LegacyHealthConnectMigration
+import app.vezuna.license.FreeAccessLicenseGate
 import app.vezuna.llm.AndroidModelFileStore
+import app.vezuna.llm.PlayAssetPackLoader
+import app.vezuna.notifications.ModelDownloadNotifier
 import app.vezuna.platform.randomId
 import app.vezuna.security.BackupMember
 import app.vezuna.ui.RestoreMode
@@ -51,6 +54,8 @@ class VezunaApplication : Application() {
         private set
     lateinit var healthSync: DeviceVitalsSync
         private set
+    val modelLoader: PlayAssetPackLoader by lazy { PlayAssetPackLoader(this, FreeAccessLicenseGate) }
+    val modelDownloadNotifier: ModelDownloadNotifier by lazy { ModelDownloadNotifier(this) }
 
     /** The visible activity supplies the prompt; the lock itself outlives activity recreation. */
     @Volatile var deviceAuthenticator: DeviceAuthenticator? = null
@@ -78,6 +83,7 @@ class VezunaApplication : Application() {
         modelFiles = AndroidModelFileStore(this)
         notifications = MedicationNotificationScheduler(this)
         notifications.createChannel()
+        modelDownloadNotifier.clear()
         healthConnect = AndroidHealthConnectImporter(this)
         healthSync = DeviceVitalsSync(
             healthConnect, repository, { currentInstant() },

@@ -3,6 +3,9 @@ package app.vezuna.llm
 import app.vezuna.data.VezunaRepository
 import app.vezuna.domain.ChatMessage
 import app.vezuna.domain.ProfileData
+import app.vezuna.importer.AiPrescriptionExtractor
+import app.vezuna.importer.ExtractedPrescription
+import app.vezuna.importer.MedicationPrescriptionParser
 import app.vezuna.localization.ContentLanguage
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.failMessage
@@ -47,5 +50,16 @@ class LocalHealthChat(
             repository.addChatMessage(answer)
         }
         return answer
+    }
+
+    /**
+     * Extracts prescriber info, date, notes and medications from OCR/PDF text. Uses the active
+     * Cloud AI or loaded local LLM when available, falling back seamlessly to the offline parser.
+     */
+    suspend fun extractPrescription(rawText: String, localModelReady: Boolean): ExtractedPrescription {
+        val deterministic = MedicationPrescriptionParser.parsePrescription(rawText)
+        val activeCloud = if (cloudConfig?.state?.value?.let { it.mode == AiBackendMode.CLOUD && it.isReadyForCloud } == true) cloudLlm else null
+        val engine = activeCloud ?: if (localModelReady) llm else return deterministic
+        return AiPrescriptionExtractor.extract(rawText, engine, deterministic, isLocalLlm = activeCloud == null)
     }
 }

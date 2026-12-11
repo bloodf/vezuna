@@ -24,6 +24,23 @@ enum class VitalSeriesKind {
     BODY_FAT_PERCENT,
     HRV_RMSSD_MS,
     TOTAL_CALORIES,
+    EXERCISE_MINUTES,
+    VO2_MAX,
+    FLOORS_CLIMBED,
+    ELEVATION_GAINED_M,
+    HYDRATION_LITERS,
+    DIETARY_CALORIES,
+    BASAL_METABOLIC_RATE,
+    LEAN_BODY_MASS_KG,
+    BONE_MASS_KG,
+    BODY_WATER_MASS_KG,
+    BASAL_BODY_TEMPERATURE,
+    SKIN_TEMPERATURE_DELTA,
+    MINDFULNESS_MINUTES,
+    SPEED_KMH,
+    POWER_WATTS,
+    WHEELCHAIR_PUSHES,
+    MENSTRUATION_FLOW,
 }
 
 /** Device measurement trends. Display names are left to the UI (key off [VitalSeriesKind]); one record per day is assumed, the last wins. Steps and heart rate are daily summaries; weight and clinical device readings are dated individually. */
@@ -70,6 +87,23 @@ object VitalTrends {
             VitalSeriesKind.BODY_FAT_PERCENT -> metricSeries(HealthMetricKind.BODY_FAT_PERCENT, "%", 1)
             VitalSeriesKind.HRV_RMSSD_MS -> metricSeries(HealthMetricKind.HRV_RMSSD_MS, "ms", 0)
             VitalSeriesKind.TOTAL_CALORIES -> metricSeries(HealthMetricKind.TOTAL_CALORIES, "kcal", 0, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.EXERCISE_MINUTES -> metricSeries(HealthMetricKind.EXERCISE_MINUTES, "min", 0, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.VO2_MAX -> metricSeries(HealthMetricKind.VO2_MAX, "mL/kg/min", 1)
+            VitalSeriesKind.FLOORS_CLIMBED -> metricSeries(HealthMetricKind.FLOORS_CLIMBED, "floors", 0, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.ELEVATION_GAINED_M -> metricSeries(HealthMetricKind.ELEVATION_GAINED_M, "m", 0, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.HYDRATION_LITERS -> metricSeries(HealthMetricKind.HYDRATION_LITERS, "L", 2, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.DIETARY_CALORIES -> metricSeries(HealthMetricKind.DIETARY_CALORIES, "kcal", 0, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.BASAL_METABOLIC_RATE -> metricSeries(HealthMetricKind.BASAL_METABOLIC_RATE, "kcal/d", 0)
+            VitalSeriesKind.LEAN_BODY_MASS_KG -> metricSeries(HealthMetricKind.LEAN_BODY_MASS_KG, "kg", 1)
+            VitalSeriesKind.BONE_MASS_KG -> metricSeries(HealthMetricKind.BONE_MASS_KG, "kg", 2)
+            VitalSeriesKind.BODY_WATER_MASS_KG -> metricSeries(HealthMetricKind.BODY_WATER_MASS_KG, "kg", 1)
+            VitalSeriesKind.BASAL_BODY_TEMPERATURE -> metricSeries(HealthMetricKind.BASAL_BODY_TEMPERATURE, "°C", 2)
+            VitalSeriesKind.SKIN_TEMPERATURE_DELTA -> metricSeries(HealthMetricKind.SKIN_TEMPERATURE_DELTA, "°C", 2)
+            VitalSeriesKind.MINDFULNESS_MINUTES -> metricSeries(HealthMetricKind.MINDFULNESS_MINUTES, "min", 0, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.SPEED_KMH -> metricSeries(HealthMetricKind.SPEED_KMH, "km/h", 1)
+            VitalSeriesKind.POWER_WATTS -> metricSeries(HealthMetricKind.POWER_WATTS, "W", 0)
+            VitalSeriesKind.WHEELCHAIR_PUSHES -> metricSeries(HealthMetricKind.WHEELCHAIR_PUSHES, "pushes", 0, Granularity.DAILY_SUMMARY)
+            VitalSeriesKind.MENSTRUATION_FLOW -> metricSeries(HealthMetricKind.MENSTRUATION_FLOW, "level", 0)
         }
         return TrendEngine.series(kind.name, name, unit, raw, range, today)
     }

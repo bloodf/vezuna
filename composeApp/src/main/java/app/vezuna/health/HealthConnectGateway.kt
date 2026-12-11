@@ -1,3 +1,5 @@
+@file:OptIn(androidx.health.connect.client.feature.ExperimentalMindfulnessSessionApi::class)
+
 package app.vezuna.health
 
 import android.content.Context
@@ -8,22 +10,39 @@ import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BasalBodyTemperatureRecord
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BloodGlucoseRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.BodyTemperatureRecord
+import androidx.health.connect.client.records.BodyWaterMassRecord
+import androidx.health.connect.client.records.BoneMassRecord
 import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.HeightRecord
+import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.LeanBodyMassRecord
+import androidx.health.connect.client.records.MenstruationFlowRecord
+import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
+import androidx.health.connect.client.records.SkinTemperatureRecord
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.WheelchairPushesRecord
 import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ChangesTokenRequest
@@ -59,6 +78,23 @@ private val ReadDistancePermission = HealthPermission.getReadPermission(Distance
 private val ReadHeightPermission = HealthPermission.getReadPermission(HeightRecord::class)
 private val ReadBodyFatPermission = HealthPermission.getReadPermission(BodyFatRecord::class)
 private val ReadHrvPermission = HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class)
+private val ReadExercisePermission = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+private val ReadFloorsClimbedPermission = HealthPermission.getReadPermission(FloorsClimbedRecord::class)
+private val ReadElevationGainedPermission = HealthPermission.getReadPermission(ElevationGainedRecord::class)
+private val ReadVo2MaxPermission = HealthPermission.getReadPermission(Vo2MaxRecord::class)
+private val ReadWheelchairPushesPermission = HealthPermission.getReadPermission(WheelchairPushesRecord::class)
+private val ReadPowerPermission = HealthPermission.getReadPermission(PowerRecord::class)
+private val ReadSpeedPermission = HealthPermission.getReadPermission(SpeedRecord::class)
+private val ReadBasalMetabolicRatePermission = HealthPermission.getReadPermission(BasalMetabolicRateRecord::class)
+private val ReadLeanBodyMassPermission = HealthPermission.getReadPermission(LeanBodyMassRecord::class)
+private val ReadBoneMassPermission = HealthPermission.getReadPermission(BoneMassRecord::class)
+private val ReadBodyWaterMassPermission = HealthPermission.getReadPermission(BodyWaterMassRecord::class)
+private val ReadHydrationPermission = HealthPermission.getReadPermission(HydrationRecord::class)
+private val ReadNutritionPermission = HealthPermission.getReadPermission(NutritionRecord::class)
+private val ReadBasalBodyTemperaturePermission = HealthPermission.getReadPermission(BasalBodyTemperatureRecord::class)
+private val ReadMenstruationPermission = HealthPermission.getReadPermission(MenstruationFlowRecord::class)
+private val ReadSkinTemperaturePermission = HealthPermission.getReadPermission(SkinTemperatureRecord::class)
+private val ReadMindfulnessPermission = HealthPermission.getReadPermission(MindfulnessSessionRecord::class)
 
 val VezunaHealthPermissions: Set<String> = setOf(
     ReadHeartRatePermission,
@@ -77,6 +113,21 @@ val VezunaHealthPermissions: Set<String> = setOf(
     ReadHeightPermission,
     ReadBodyFatPermission,
     ReadHrvPermission,
+    ReadExercisePermission,
+    ReadFloorsClimbedPermission,
+    ReadElevationGainedPermission,
+    ReadVo2MaxPermission,
+    ReadWheelchairPushesPermission,
+    ReadPowerPermission,
+    ReadSpeedPermission,
+    ReadBasalMetabolicRatePermission,
+    ReadLeanBodyMassPermission,
+    ReadBoneMassPermission,
+    ReadBodyWaterMassPermission,
+    ReadHydrationPermission,
+    ReadNutritionPermission,
+    ReadBasalBodyTemperaturePermission,
+    ReadMenstruationPermission,
 )
 
 /**
@@ -98,13 +149,26 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
 
     suspend fun requestedPermissions(): Set<String> {
         if (sdkStatus() != HealthConnectClient.SDK_AVAILABLE) return VezunaHealthPermissions
-        val historyAvailable = runCatching {
-            client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+        val out = VezunaHealthPermissions.toMutableSet()
+        fun isAvailable(feature: Int): Boolean = runCatching {
+            client.features.getFeatureStatus(feature) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
         }.getOrDefault(false)
-        return if (historyAvailable) VezunaHealthPermissions + HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY else VezunaHealthPermissions
+        if (isAvailable(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)) {
+            out += HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
+        }
+        if (isAvailable(HealthConnectFeatures.FEATURE_SKIN_TEMPERATURE)) {
+            out += ReadSkinTemperaturePermission
+        }
+        if (isAvailable(HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION)) {
+            out += ReadMindfulnessPermission
+        }
+        return out
     }
 
     suspend fun missingPermissions(): Set<String> = requestedPermissions() - grantedPermissions()
+
+    suspend fun hasAllRequestedPermissions(): Boolean =
+        sdkStatus() == HealthConnectClient.SDK_AVAILABLE && missingPermissions().isEmpty()
 
     private suspend fun grantedPermissions(): Set<String> =
         if (sdkStatus() == HealthConnectClient.SDK_AVAILABLE) client.permissionController.getGrantedPermissions() else emptySet()
@@ -138,7 +202,7 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
     private suspend fun <T : Record> readAllRecords(
         recordType: KClass<T>,
         range: TimeRangeFilter,
-        maxPages: Int = 20,
+        maxPages: Int = 10,
     ): List<T> {
         val out = mutableListOf<T>()
         var pageToken: String? = null
@@ -287,6 +351,165 @@ class AndroidHealthConnectImporter(private val context: Context) : WeightChanges
             runCatching {
                 readAllRecords(BodyFatRecord::class, range).forEach { rec ->
                     add(rec.metadata.id, HealthMetricKind.BODY_FAT_PERCENT, rec.time, rec.percentage.value)
+                }
+            }
+        }
+        if (ReadExercisePermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val dur = group.result[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL] ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("ex-${group.startTime.toLocalDate()}", HealthMetricKind.EXERCISE_MINUTES, dayInstant, dur.seconds / 60.0)
+                }
+            }
+        }
+        if (ReadVo2MaxPermission in granted) {
+            runCatching {
+                readAllRecords(Vo2MaxRecord::class, range).forEach { rec ->
+                    add(rec.metadata.id, HealthMetricKind.VO2_MAX, rec.time, rec.vo2MillilitersPerMinuteKilogram)
+                }
+            }
+        }
+        if (ReadFloorsClimbedPermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val floors = group.result[FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL] ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("floors-${group.startTime.toLocalDate()}", HealthMetricKind.FLOORS_CLIMBED, dayInstant, floors)
+                }
+            }
+        }
+        if (ReadElevationGainedPermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(ElevationGainedRecord.ELEVATION_GAINED_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val meters = group.result[ElevationGainedRecord.ELEVATION_GAINED_TOTAL]?.inMeters ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("elev-${group.startTime.toLocalDate()}", HealthMetricKind.ELEVATION_GAINED_M, dayInstant, meters)
+                }
+            }
+        }
+        if (ReadHydrationPermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(HydrationRecord.VOLUME_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val liters = group.result[HydrationRecord.VOLUME_TOTAL]?.inLiters ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("hydr-${group.startTime.toLocalDate()}", HealthMetricKind.HYDRATION_LITERS, dayInstant, liters)
+                }
+            }
+        }
+        if (ReadNutritionPermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(NutritionRecord.ENERGY_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val kcal = group.result[NutritionRecord.ENERGY_TOTAL]?.inKilocalories ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("nutr-${group.startTime.toLocalDate()}", HealthMetricKind.DIETARY_CALORIES, dayInstant, kcal)
+                }
+            }
+        }
+        if (ReadBasalMetabolicRatePermission in granted) {
+            runCatching {
+                readAllRecords(BasalMetabolicRateRecord::class, range).forEach { rec ->
+                    add(rec.metadata.id, HealthMetricKind.BASAL_METABOLIC_RATE, rec.time, rec.basalMetabolicRate.inKilocaloriesPerDay)
+                }
+            }
+        }
+        if (ReadLeanBodyMassPermission in granted) {
+            runCatching {
+                readAllRecords(LeanBodyMassRecord::class, range).forEach { rec ->
+                    add(rec.metadata.id, HealthMetricKind.LEAN_BODY_MASS_KG, rec.time, rec.mass.inKilograms)
+                }
+            }
+        }
+        if (ReadBoneMassPermission in granted) {
+            runCatching {
+                readAllRecords(BoneMassRecord::class, range).forEach { rec ->
+                    add(rec.metadata.id, HealthMetricKind.BONE_MASS_KG, rec.time, rec.mass.inKilograms)
+                }
+            }
+        }
+        if (ReadBodyWaterMassPermission in granted) {
+            runCatching {
+                readAllRecords(BodyWaterMassRecord::class, range).forEach { rec ->
+                    add(rec.metadata.id, HealthMetricKind.BODY_WATER_MASS_KG, rec.time, rec.mass.inKilograms)
+                }
+            }
+        }
+        if (ReadBasalBodyTemperaturePermission in granted) {
+            runCatching {
+                readAllRecords(BasalBodyTemperatureRecord::class, range).forEach { rec ->
+                    add(rec.metadata.id, HealthMetricKind.BASAL_BODY_TEMPERATURE, rec.time, rec.temperature.inCelsius)
+                }
+            }
+        }
+        if (ReadSkinTemperaturePermission in granted) {
+            runCatching {
+                readAllRecords(SkinTemperatureRecord::class, range).forEach { rec ->
+                    val deltas = rec.deltas
+                    if (deltas.isNotEmpty()) {
+                        val avgDelta = deltas.map { it.delta.inCelsius }.average()
+                        add(rec.metadata.id, HealthMetricKind.SKIN_TEMPERATURE_DELTA, rec.endTime, avgDelta)
+                    }
+                }
+            }
+        }
+        if (ReadMindfulnessPermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(MindfulnessSessionRecord.MINDFULNESS_DURATION_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val dur = group.result[MindfulnessSessionRecord.MINDFULNESS_DURATION_TOTAL] ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("mind-${group.startTime.toLocalDate()}", HealthMetricKind.MINDFULNESS_MINUTES, dayInstant, dur.seconds / 60.0)
+                }
+            }
+        }
+        if (ReadSpeedPermission in granted) {
+            runCatching {
+                readAllRecords(SpeedRecord::class, range).forEach { rec ->
+                    if (rec.samples.isNotEmpty()) {
+                        val avgKmh = rec.samples.map { it.speed.inKilometersPerHour }.average()
+                        add(rec.metadata.id, HealthMetricKind.SPEED_KMH, rec.endTime, avgKmh)
+                    }
+                }
+            }
+        }
+        if (ReadPowerPermission in granted) {
+            runCatching {
+                readAllRecords(PowerRecord::class, range).forEach { rec ->
+                    if (rec.samples.isNotEmpty()) {
+                        val avgWatts = rec.samples.map { it.power.inWatts }.average()
+                        add(rec.metadata.id, HealthMetricKind.POWER_WATTS, rec.endTime, avgWatts)
+                    }
+                }
+            }
+        }
+        if (ReadWheelchairPushesPermission in granted) {
+            runCatching {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(WheelchairPushesRecord.COUNT_TOTAL), TimeRangeFilter.between(localStart, localEnd), Period.ofDays(1)),
+                ).forEach { group ->
+                    val pushes = group.result[WheelchairPushesRecord.COUNT_TOTAL] ?: return@forEach
+                    val dayInstant = group.startTime.atZone(zone).toInstant()
+                    add("wc-${group.startTime.toLocalDate()}", HealthMetricKind.WHEELCHAIR_PUSHES, dayInstant, pushes.toDouble())
+                }
+            }
+        }
+        if (ReadMenstruationPermission in granted) {
+            runCatching {
+                readAllRecords(MenstruationFlowRecord::class, range).forEach { rec ->
+                    if (rec.flow != MenstruationFlowRecord.FLOW_UNKNOWN) {
+                        add(rec.metadata.id, HealthMetricKind.MENSTRUATION_FLOW, rec.time, rec.flow.toDouble())
+                    }
                 }
             }
         }

@@ -83,7 +83,10 @@ struct ContentView: View {
             case .health:
                 HealthImportView(importer: model.healthImporter)
             case .onboardingHealth:
-                HealthImportView(importer: model.requestedHealthImporter)
+                HealthImportView(importer: model.requestedHealthImporter) {
+                    IosRuntime.shared.markHealthOnboardingCompleted()
+                    model.sheet = nil
+                }
             case .license:
                 LicenseView(manager: model.licenseManager)
             case .notices:

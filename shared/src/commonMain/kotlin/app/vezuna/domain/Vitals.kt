@@ -30,6 +30,23 @@ enum class HealthMetricKind {
     BODY_FAT_PERCENT,
     HRV_RMSSD_MS,
     TOTAL_CALORIES,
+    EXERCISE_MINUTES,
+    VO2_MAX,
+    FLOORS_CLIMBED,
+    ELEVATION_GAINED_M,
+    HYDRATION_LITERS,
+    DIETARY_CALORIES,
+    BASAL_METABOLIC_RATE,
+    LEAN_BODY_MASS_KG,
+    BONE_MASS_KG,
+    BODY_WATER_MASS_KG,
+    BASAL_BODY_TEMPERATURE,
+    SKIN_TEMPERATURE_DELTA,
+    MINDFULNESS_MINUTES,
+    SPEED_KMH,
+    POWER_WATTS,
+    WHEELCHAIR_PUSHES,
+    MENSTRUATION_FLOW,
 }
 
 @Serializable
@@ -57,6 +74,23 @@ data class HealthMetricReading(
                 HealthMetricKind.BODY_FAT_PERCENT -> value in 1.0..75.0
                 HealthMetricKind.HRV_RMSSD_MS -> value in 1.0..500.0
                 HealthMetricKind.TOTAL_CALORIES -> value in 0.0..25_000.0
+                HealthMetricKind.EXERCISE_MINUTES -> value in 0.0..1440.0
+                HealthMetricKind.VO2_MAX -> value in 5.0..100.0
+                HealthMetricKind.FLOORS_CLIMBED -> value in 0.0..5000.0
+                HealthMetricKind.ELEVATION_GAINED_M -> value in 0.0..30_000.0
+                HealthMetricKind.HYDRATION_LITERS -> value in 0.0..30.0
+                HealthMetricKind.DIETARY_CALORIES -> value in 0.0..25_000.0
+                HealthMetricKind.BASAL_METABOLIC_RATE -> value in 300.0..10_000.0
+                HealthMetricKind.LEAN_BODY_MASS_KG -> value in 5.0..300.0
+                HealthMetricKind.BONE_MASS_KG -> value in 0.5..25.0
+                HealthMetricKind.BODY_WATER_MASS_KG -> value in 5.0..200.0
+                HealthMetricKind.BASAL_BODY_TEMPERATURE -> value in 30.0..45.0
+                HealthMetricKind.SKIN_TEMPERATURE_DELTA -> value in -10.0..10.0
+                HealthMetricKind.MINDFULNESS_MINUTES -> value in 0.1..1440.0
+                HealthMetricKind.SPEED_KMH -> value in 0.0..120.0
+                HealthMetricKind.POWER_WATTS -> value in 0.0..3000.0
+                HealthMetricKind.WHEELCHAIR_PUSHES -> value in 0.0..500_000.0
+                HealthMetricKind.MENSTRUATION_FLOW -> value in 0.0..4.0
             }
             return if (valid) HealthMetricReading(recordId, kind, time, value) else null
         }

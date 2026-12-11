@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import app.vezuna.diagnostics.DiagnosticCategory
+import app.vezuna.diagnostics.DiagnosticLog
 import app.vezuna.localization.L10nKey
 import app.vezuna.localization.failMessage
 import java.io.BufferedReader
@@ -77,7 +79,9 @@ object AndroidChatGptOAuthLauncher {
             delay(200L)
             when (val parsed = ChatGptOAuth.parseCallback(callbackUrl, request.state)) {
                 is OAuthCallbackResult.Failure -> {
-                    Log.w(TAG, "OAuth callback failed: error=${parsed.error}")
+                    val safeCode = parsed.error.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(40).ifBlank { "unknown" }
+                    DiagnosticLog.warn(DiagnosticCategory.OAUTH, "oauth_callback_failed", "error=$safeCode")
+                    Log.w(TAG, "OAuth callback failed: error=$safeCode")
                     failMessage(L10nKey.CLOUD_AI_CHATGPT_SIGN_IN_FAILED)
                 }
                 is OAuthCallbackResult.Success -> {
@@ -86,7 +90,10 @@ object AndroidChatGptOAuthLauncher {
                         code = parsed.code,
                         issuedClientId = parsed.issuedClientId,
                         postForm = ::postFormWithTransientRetry,
-                        onDiagnostic = { diag -> Log.w(TAG, diag) },
+                        onDiagnostic = { diag ->
+                            DiagnosticLog.warn(DiagnosticCategory.OAUTH, "oauth_exchange", diag)
+                            Log.w(TAG, diag)
+                        },
                     )
                     val baseUpdated = store.state.value.copy(
                         mode = AiBackendMode.CLOUD,

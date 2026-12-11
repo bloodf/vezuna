@@ -1003,8 +1003,9 @@ private fun LocalAiMenu(
     val ownerStatus = ctx.controller.modelManager.ownerStatus?.collectAsState()?.value
     val readyModelId = ctx.controller.modelManager.readyModelId(ownerStatus)
     val superseded = ownerStatus == EngineOwnerStatus.Superseded
-    var installingId by remember { mutableStateOf<String?>(null) }
-    var installJob by remember { mutableStateOf<Job?>(null) }
+    var localInstallingId by remember { mutableStateOf<String?>(null) }
+    var localInstallJob by remember { mutableStateOf<Job?>(null) }
+    val installingId = ctx.downloadingModelId ?: localInstallingId
     var deleting by remember { mutableStateOf<ModelPack?>(null) }
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
@@ -1204,30 +1205,40 @@ private fun LocalAiMenu(
                         }
                         SecondaryButton(
                             vitaText(L10nKey.CANCEL_MODEL_INSTALL),
-                            { installJob?.cancel() },
+                            {
+                                ctx.cancelModelDownload?.invoke()
+                                localInstallJob?.cancel()
+                                localInstallingId = null
+                            },
                             Modifier.fillMaxWidth(),
                             icon = Res.drawable.ic_close,
                         )
                     }
-                    !installed && ctx.modelPackLoader != null -> PrimaryButton(
+                    !installed && (ctx.startModelDownload != null || ctx.modelPackLoader != null) -> PrimaryButton(
                         text = vitaText(if (pack.androidAssetPackId != null) L10nKey.INSTALL_VERIFIED_STORE_PACK else L10nKey.MODEL_DOWNLOAD_VERIFIED),
                         onClick = {
-                            installingId = pack.modelId
-                            installJob = ctx.scope.launch {
-                                try {
-                                    if (!ctx.controller.modelManager.checkFit(pack)) return@launch
-                                    val source = ctx.modelPackLoader.invoke(pack) ?: return@launch
+                            val bgStart = ctx.startModelDownload
+                            if (bgStart != null) {
+                                bgStart(pack)
+                            } else {
+                                val loader = ctx.modelPackLoader ?: return@PrimaryButton
+                                localInstallingId = pack.modelId
+                                localInstallJob = ctx.scope.launch {
                                     try {
-                                        ctx.controller.installModel(pack, source.path)
+                                        if (!ctx.controller.modelManager.checkFit(pack)) return@launch
+                                        val source = loader.invoke(pack) ?: return@launch
+                                        try {
+                                            ctx.controller.installModel(pack, source.path)
+                                        } finally {
+                                            source.release()
+                                        }
+                                    } catch (_: app.vezuna.llm.ModelOperationFailure) {
+                                        // Already published inline by InstalledModelManager.
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
                                     } finally {
-                                        source.release()
+                                        localInstallingId = null
                                     }
-                                } catch (_: app.vezuna.llm.ModelOperationFailure) {
-                                    // Already published inline by InstalledModelManager.
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } finally {
-                                    installingId = null
                                 }
                             }
                         },

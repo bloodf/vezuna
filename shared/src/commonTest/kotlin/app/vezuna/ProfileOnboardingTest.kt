@@ -392,6 +392,18 @@ class ProfileOnboardingTest {
         assertFalse(c.state.value.onboarding)
     }
 
+    @Test
+    fun healthPlatformStateTracksGrantsAndCompletionMonotonically() {
+        val hp = app.vezuna.ui.HealthPlatformState()
+        assertFalse(hp.permissionsGranted.value)
+        assertEquals(0, hp.onboardingCompleted.value)
+        hp.setPermissionsGranted(true)
+        assertTrue(hp.permissionsGranted.value)
+        hp.markOnboardingCompleted()
+        hp.markOnboardingCompleted()
+        assertEquals(2, hp.onboardingCompleted.value)
+    }
+
     private object NoModels : ModelFileStore {
         override suspend fun installed(): List<InstalledModel> = emptyList()
         override suspend fun install(model: InstalledModel, sourcePath: String) = Unit
